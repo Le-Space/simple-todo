@@ -6,6 +6,7 @@
  */
 import { recall, remember } from '@simple-todo/todo/browser-memory.js';
 import { hasStoredPasskeyCredential } from '../passkey-identity.js';
+import { wasRegisteredHere } from '../registered-passkeys.js';
 
 export const IDENTITY_MODE_KEY = 'simpleTodo.identityMode';
 
@@ -58,6 +59,28 @@ export function passkeyPromptsFor(mode) {
 	if (mode === 'create') return 3;
 	if (mode === 'existing') return hasStoredPasskeyCredential() ? 1 : 4;
 	return null;
+}
+
+/**
+ * Whether the identity a start ended with may own lists this device has not
+ * heard of yet (#175): it came from an existing passkey, restored from the
+ * authenticator or kept here, and not one this page has just registered. The
+ * first todo of such an identity waits a while for the registry before it
+ * makes a list (`openHomeList` in home-list.js, `restored`).
+ *
+ * A passkey registered on this page has no list anywhere, even when the start
+ * goes on with "existing" after a stop between two prompts (#121): its
+ * credential id is in `registered-passkeys.js`. Without a passkey there is no
+ * identity that could have lists elsewhere.
+ *
+ * Provider 0.14.0 says nothing of this itself: its restore hands back a
+ * credential and the signing key, with no mark of where they came from.
+ *
+ * @param {'create' | 'existing' | 'anonymous'} mode the choice the start ran with
+ * @param {any} credential what the start ended with; null without a passkey
+ */
+export function mayOwnListsElsewhere(mode, credential) {
+	return mode === 'existing' && credential != null && !wasRegisteredHere(credential);
 }
 
 /**

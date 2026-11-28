@@ -96,7 +96,9 @@ the escrow half of [de2do](https://github.com/NiKrause/de2do).
   not even the decision, so the dialog returns.
 - **The start ends in a list of one's own.** Without a link the start points to a private list, "My
   todos", which the first todo creates (`openHomeList` in [`home-list.js`](../src/lib/home-list.js));
-  a return finds it again. A link with three words (`#list=`) opens that shared list instead, where
+  a return finds it again. On a device that has not seen the passkey yet, the first todo of a passkey
+  restored there waits up to 10 s for the list registry ("Looking for your lists …"), so it goes into
+  the list the registry names rather than a second one; a passkey created here does not wait. A link with three words (`#list=`) opens that shared list instead, where
   the form says that delegation needs a private list; a link with an address (`#db=`) opens that
   list.
 - **Only the list on screen is offered to pass on.** The browser's three-word list stays open under
