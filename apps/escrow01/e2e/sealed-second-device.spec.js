@@ -19,7 +19,7 @@
  * device asks for data that existed only on the wiped one -- measured on main
  * e400756 (27.11.2026): the wipe came 2.6 s after the first todo, the relay
  * connected at 4.8 s and held the list at 37 s. The relay's proof is no
- * substitute; it says "unavailable" at once and is not asked again.
+ * substitute: it asks about one todo, not the registry or the key store.
  *
  * Timings are logged. Since #173 the home list of a fresh device opens once
  * the registry names it; before, it stayed "to come" until the first todo.
