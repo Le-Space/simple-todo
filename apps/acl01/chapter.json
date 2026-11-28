@@ -28,7 +28,8 @@
 			"e2e/passkey-steps.spec.js"
 		],
 		"lint": true,
-		"check": true
+		"check": true,
+		"remoteReplication": true
 	},
 	"title": "Who may write is decided per DID",
 	"label": "ACL-Todo"

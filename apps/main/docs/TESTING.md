@@ -88,20 +88,30 @@ otherwise idle machine, one Playwright suite at a time.
 
 ## Remote browser replication providers
 
-`remote-replication.yml` keeps browser A on the GitHub runner and supports three
-providers for browser B: `aleph` (default), `local`, and the temporary legacy
-`testingbot` adapter. The Aleph provider deploys a uniquely named VM
-(`simple-todo-<run_id>-<run_attempt>`), installs Playwright 1.61.1 through SSH,
-and connects through a per-run Bearer-authenticated WSS endpoint. It accepts only
+`remote-replication.yml` (at the repository root) opens the chapter's live
+domain in two browsers: browser A on the GitHub runner, browser B from one of
+two providers, `aleph` (default) or `local`. A chapter takes part when its
+`chapter.json` sets `ci.remoteReplication`; the workflow then runs after every
+Deploy that linked the chapter's domain, and by hand
+(`gh workflow run remote-replication.yml -R Le-Space/simple-todo -f apps="main"`).
+Here in `main` both browsers open the default list (`REMOTE_SHARED_LIST=default`
+in `test:e2e:remote:main`); the chapters with three Spanish words in their
+consent dialog open the list those words name. A chapter whose page the kit's
+agent cannot drive names its own with `REMOTE_AGENT` (escrow01:
+`e2e/remote/agent.mjs`, which opens its sections and joins in the lists tab).
+
+The Aleph provider deploys a uniquely named VM
+(`playwright-le-space-simple-todo-<chapter>-<run_id>-<run_attempt>`) from the
+RootFS pinned in the workflow, configures Playwright 1.61.1 through SSH, and
+connects through a per-run Bearer-authenticated WSS endpoint. It accepts only
 `https://api2.aleph.im` followed by `https://api.aleph.im`; caller-provided api3
 or unrelated hosts are removed.
 
 Normal teardown erases the runtime, sends an owner-signed FORGET for the exact
-INSTANCE hash, verifies the forgotten state on api2 and api, and waits for
-scheduler deallocation. The guest also powers itself off after 45 minutes. This
-TTL limits browser exposure but cannot sign a FORGET after a cancelled GitHub
-job. Phase B still needs an external janitor that records INSTANCE hashes before
-cancellation and repeats erase/FORGET/deallocation verification for orphans.
+INSTANCE hash, waits for scheduler deallocation, and then checks that api2
+reports the INSTANCE as `forgotten`. The guest also powers itself off after 45
+minutes. That TTL cannot sign a FORGET after a cancelled GitHub job; the VM's
+name prefix is the one `aleph-playwright-janitor.yml` sweeps every six hours.
 
 The workflow requires a funded `ALEPH_PLAYWRIGHT_PRIVATE_KEY` repository secret,
 falling back temporarily to `RELAY_BUTTON_E2E_PRIVATE_KEY`. The SSH key and WSS

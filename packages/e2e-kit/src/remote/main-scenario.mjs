@@ -38,16 +38,23 @@ export async function runMainRemoteScenario({
 	appUrl,
 	outputDir,
 	remoteProvider = 'local',
-	remoteEvidence = {}
+	remoteEvidence = {},
+	sharedList = 'mnemonic',
+	Agent = TodoBrowserAgent
 }) {
 	const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 	const todoFromA = `remote-${runId}-from-a`;
 	const todoFromB = `remote-${runId}-from-b`;
-	// Chapter-specific: both browsers open the same Spanish-mnemonic-named shared
-	// OrbitDB list and replicate through it.
-	const sharedMnemonic = generateSpanishMnemonic();
-	const agentA = new TodoBrowserAgent('github-local', browserA, appUrl);
-	const agentB = new TodoBrowserAgent(`${remoteProvider}-remote`, browserB, appUrl);
+	// Chapter-specific. Where the consent dialog asks for three Spanish words
+	// (collab01 and every chapter built on it), both browsers open the list those
+	// words name. `main` has no such field (`sharedList: 'default'`): there both
+	// open the chapter's default list, which has one address for everybody. That
+	// is what main's own copy of this scenario did until the chapters moved here
+	// on 2026-09-18; the move kept only the mnemonic copy, and main then waited
+	// for a field it does not have.
+	const sharedMnemonic = sharedList === 'default' ? null : generateSpanishMnemonic();
+	const agentA = new Agent('github-local', browserA, appUrl);
+	const agentB = new Agent(`${remoteProvider}-remote`, browserB, appUrl);
 	const result = {
 		runId,
 		appUrl,
@@ -71,7 +78,10 @@ export async function runMainRemoteScenario({
 	await mkdir(outputDir, { recursive: true });
 
 	try {
-		await Promise.all([agentA.open(sharedMnemonic), agentB.open(sharedMnemonic)]);
+		await Promise.all([
+			agentA.open(sharedMnemonic ?? undefined),
+			agentB.open(sharedMnemonic ?? undefined)
+		]);
 		setStage('verifying-relays');
 		if (requirePublicRelay) {
 			const [relayOptionsA, relayOptionsB] = await Promise.all([
@@ -104,8 +114,9 @@ export async function runMainRemoteScenario({
 		setStage('validating-shared-database');
 
 		if (
-			result.agents.a.databaseName !== sharedMnemonic ||
-			result.agents.b.databaseName !== sharedMnemonic
+			sharedMnemonic &&
+			(result.agents.a.databaseName !== sharedMnemonic ||
+				result.agents.b.databaseName !== sharedMnemonic)
 		) {
 			throw new Error(
 				`agents did not open the shared mnemonic list "${sharedMnemonic}": agentA=${result.agents.a.databaseName}, agentB=${result.agents.b.databaseName}`

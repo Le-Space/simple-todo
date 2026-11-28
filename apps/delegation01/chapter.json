@@ -30,7 +30,8 @@
 			"e2e/passkey-steps.spec.js"
 		],
 		"lint": true,
-		"check": true
+		"check": true,
+		"remoteReplication": true
 	},
 	"label": "Delegation-Todo"
 }

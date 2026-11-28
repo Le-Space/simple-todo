@@ -30,7 +30,8 @@
 		],
 		"lint": true,
 		"check": true,
-		"relayButton": true
+		"relayButton": true,
+		"remoteReplication": true
 	},
 	"title": "The base chapter: one shared todo list in the browser"
 }

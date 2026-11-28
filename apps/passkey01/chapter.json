@@ -31,7 +31,8 @@
 			"e2e/passkey-steps.spec.js"
 		],
 		"lint": true,
-		"check": true
+		"check": true,
+		"remoteReplication": true
 	},
 	"title": "Your identity is a passkey, not a random key",
 	"label": "Passkey-Todo"

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickApps } from './pick-apps.mjs';
+import { pickAfterDeploy, pickApps } from './pick-apps.mjs';
 
 const all = ['acl01', 'escrow01', 'main', 'qr01'];
 
@@ -122,4 +122,15 @@ test('relay: prose beside real code still runs', () => {
 		mode: 'relay'
 	});
 	assert.deepEqual(picked.apps, ['main']);
+});
+
+test('after a deploy: only the chapters it put live that opted in', () => {
+	const eligible = ['collab01', 'escrow01', 'main'];
+	assert.deepEqual(pickAfterDeploy({ deployed: ['escrow01', 'qr01'], eligible }), ['escrow01']);
+});
+
+test('after a deploy that linked no domain: nothing, not every chapter that opted in', () => {
+	// The remote replication rents a VM per chapter; an empty list must not
+	// fall back to "all of them" the way a manual run with no input does.
+	assert.deepEqual(pickAfterDeploy({ deployed: [], eligible: ['collab01', 'main'] }), []);
 });

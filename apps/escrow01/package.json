@@ -16,7 +16,7 @@
 		"test": "pnpm run test:unit && pnpm run test:e2e",
 		"test:e2e": "playwright test",
 		"check:preview-origin": "node ../../packages/e2e-kit/src/check-preview-origin.mjs",
-		"test:e2e:remote:main": "node ../../packages/e2e-kit/src/remote/run-main.mjs",
+		"test:e2e:remote:main": "REMOTE_AGENT=e2e/remote/agent.mjs node ../../packages/e2e-kit/src/remote/run-main.mjs",
 		"test:consent": "playwright test e2e/consent-screen.spec.js",
 		"video:link": "e2e-video/link-kit.sh",
 		"video:cards": "node e2e-video/node_modules/@playwright/test/cli.js test -c e2e-video/playwright.config.js cards.spec.js",
