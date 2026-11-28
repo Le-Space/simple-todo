@@ -327,7 +327,7 @@
 			"qr": "Ein Code, den Sie von diesem Bildschirm zum anderen Gerät tragen. Die Liste geht direkt von einem zum anderen und verlässt dieses Netz nur, wenn Sie den Link verschicken.",
 			"relayOn": "Ein Relay stellt die beiden Geräte einander vor. Es kann Daten kurz vorhalten, damit das andere Gerät sie abholen kann, wenn dieses offline geht.",
 			"relayOff": "Es wird kein Relay kontaktiert. Ohne eines muss das andere Gerät aus diesem Netz erreichbar sein.",
-			"passkey": "Ihr Passkey signiert, was Sie schreiben — die andere Seite sieht, dass die Einträge von Ihnen stammen. Er bleibt auf diesem Gerät.",
+			"passkey": "Ihr Passkey signiert, was Sie schreiben — die andere Seite sieht, dass die Einträge von Ihnen stammen. Er bleibt bei Ihrem Authenticator oder Passwortmanager und gelangt nie zur App oder zur anderen Seite.",
 			"throwaway": "Ein temporärer Schlüssel dieses Browsers signiert Ihre Einträge. Niemand kann sie Ihnen zuordnen, und er ist fort, sobald Sie den Browser leeren.",
 			"local": "Ihre Listen liegen in diesem Browser. Wird er geleert, sind sie fort.",
 			"gateway": "Die App selbst kommt über ein öffentliches IPFS-Gateway, das sieht, dass Sie sie geladen haben. Mit einem eigenen Kubo-Knoten oder der IPFS-Companion-Erweiterung holen Sie sie direkt aus dem Netz — niemand dazwischen, und es funktioniert weiter, wenn ein Gateway ausfällt."
