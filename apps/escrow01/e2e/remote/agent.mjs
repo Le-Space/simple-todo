@@ -1,4 +1,5 @@
 import { passConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { joinSharedList } from '../join-list.mjs';
 import { openSection } from '../sections.mjs';
 import { pinTechnicalView } from '../technical-view.mjs';
 
@@ -62,7 +63,7 @@ export class TodoBrowserAgent {
 		// The chapter's specs were moved onto `consent.mjs` when the dialog
 		// moved; this file was not, because it is not a `*.spec.js` and the sweep
 		// went by that name. Same mistake as #302 on `main`, one directory over.
-		await passConsent(this.page, { mnemonic });
+		await passConsent(this.page);
 
 		await this.todoInput().waitFor({ state: 'visible', timeout: this.timeout });
 		await this.page.waitForFunction(
@@ -78,6 +79,8 @@ export class TodoBrowserAgent {
 			undefined,
 			{ timeout: this.timeout }
 		);
+		// escrow01 joins a shared list in the lists tab, after the start (#128).
+		await joinSharedList(this.page, mnemonic, { timeout: this.timeout });
 	}
 
 	async diagnostics() {

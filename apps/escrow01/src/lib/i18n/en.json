@@ -491,6 +491,12 @@
 			"placeholder": "luna-camino-verde, a link or /orbitdb/…",
 			"unknown": "That is neither three words, a link to a list nor a list address."
 		},
+		"join": {
+			"submit": "Join",
+			"busy": "Joining…",
+			"linked": "A link brought this share code. Press “Join” to open its list.",
+			"failed": "Could not join the shared list: {reason}"
+		},
 		"permissions": {
 			"heading": "Who can write ({count})",
 			"hint": "Let someone in by their DID. In a sealed list they then read it too.",

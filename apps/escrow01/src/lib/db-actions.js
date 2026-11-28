@@ -278,6 +278,19 @@ export async function openSharedList() {
 }
 
 /**
+ * escrow01 (#128): another three-word list in place of the one the start
+ * opened, joined from the lists tab without a restart (`joinThreeWordList` in
+ * p2p.js). It is the browser's three-word list from now on, and on screen.
+ *
+ * @param {TodoDatabase} todoDB
+ * @returns {Promise<{ address: string }>}
+ */
+export async function replaceSharedList(todoDB) {
+	sharedTodoDB = todoDB;
+	return openSharedList();
+}
+
+/**
  * Open an OrbitDB todo database by address and make it the active todo list.
  *
  * @param {string} address

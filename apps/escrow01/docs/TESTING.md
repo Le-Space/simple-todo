@@ -81,8 +81,10 @@ The mnemonic spec walks step 3 of "Shared lists by three words" in
 [foundations.md](foundations.md#shared-lists-by-three-words-from-collab01). Alice
 starts without words, which ends in the private list her first todo makes. Her
 browser's own three-word list is open only underneath, so her **Lists** tab offers
-nothing to copy until she presses **Open this list**. Then it copies the words into
-Bob's start dialog (**Settings** → **Join a shared list**). The spec proves both
+nothing to copy until she presses **Open this list**. Then it copies the words, and
+Bob, already started, takes **Switch list** to his **Lists** tab and joins them under
+**Join a shared list** (#128); the spec checks that the start dialog never comes
+back on the way. The spec proves both
 derive the same OrbitDB address, verifies bidirectional replication, and confirms
 that a third browser using another mnemonic remains isolated. Before the tab held
 the words back, it offered them while the private list was still to come, and a

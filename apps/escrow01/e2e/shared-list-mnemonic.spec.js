@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { passConsent, waitForConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { joinSharedList } from './join-list.mjs';
 import { openSection } from './sections.mjs';
 import { pinTechnicalView } from './technical-view.mjs';
 
@@ -48,9 +49,14 @@ test.describe('Spanish mnemonic shared todo lists', () => {
 			expect(copiedMnemonic).toBe(aliceMnemonic);
 
 			// Bob joins with her words; another browser joins words of its own.
+			// Both after their start, in the lists tab (#128): Bob gets there by
+			// "Switch list" above his todos, and neither sees the dialog again.
 			const isolatedMnemonic =
 				copiedMnemonic === 'agua-aire-alba' ? 'sol-camino-verde' : 'agua-aire-alba';
-			await Promise.all([openList(bob, copiedMnemonic), openList(isolated, isolatedMnemonic)]);
+			await Promise.all([
+				openList(bob, copiedMnemonic, 'switch-list'),
+				openList(isolated, isolatedMnemonic)
+			]);
 
 			const [aliceDetails, bobDetails, isolatedDetails] = [alice, bob, isolated].map((page) =>
 				page.getByTestId('shared-list-details')
@@ -93,20 +99,22 @@ test.describe('Spanish mnemonic shared todo lists', () => {
 });
 
 /**
- * Through the start dialog without a passkey: with words, joining the shared
- * list behind them; without, as a first visit does.
+ * Through the start dialog without a passkey, as a first visit does; with
+ * words, then joining the shared list behind them in the lists tab (#128).
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} [mnemonic]
+ * @param {'tab' | 'switch-list'} [via] how the lists tab is reached
  */
-async function openList(page, mnemonic) {
+async function openList(page, mnemonic, via = 'tab') {
 	// The spec checks that the network details stay closed next to the list
 	// details, and the network details are the technical view's.
 	await pinTechnicalView(page);
 	await page.goto(testUrl);
 	await waitForConsent(page);
-	await passConsent(page, mnemonic === undefined ? {} : { mnemonic });
+	await passConsent(page);
 	await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
+	if (mnemonic !== undefined) await joinSharedList(page, mnemonic, { timeout, via });
 }
 
 /** @param {import('@playwright/test').Page} page */

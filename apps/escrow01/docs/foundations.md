@@ -261,7 +261,7 @@ In `escrow01` that list is no longer where you start. Without a link the start e
 1. **Open two browser windows** — two browser instances, a mobile device, or another person far away.
 2. **Load the same URL** in both.
 3. **Put the shared list on screen in the first browser** — start (the start button; its press is the consent), open the **Lists** tab and press **Open this list** under **Share by three words**. Now the card above it names that list, with its three words and a **Copy** button, and the address bar and the page QR code carry it (`#list=…`). Before that the page offers no words to pass on: the start ends in "My todos", and the three-word list is open only underneath, where your todos do not go.
-4. **Join it in the second** — open the link or scan the page QR code; or open **Settings** under the start button, tick **Join a shared list** and paste the words. Then press the start button.
+4. **Join it in the second** — open the link or scan the page QR code, and press the start button; the dialog names the list. Or start without it, open the **Lists** tab (**Switch list** above the todos leads there too), enter the words under **Join a shared list** and press **Join**. That happens on the running page: the start dialog does not come back, and the passkey is not asked.
 5. **Wait for the connection** — the app discovers and connects the other peer.
 6. **Add todos** in one browser and watch them appear in the other. On a shared list the form says that delegation needs a private list, and offers to create one.
 
@@ -277,7 +277,7 @@ You need three passkeys — three browsers, or three profiles of one:
    Add it — the first todo creates the list — then copy the `/orbitdb/…`
    address.
 2. In browsers B (Bob) and C (Mallory), each with its own passkey, paste the
-   address into **Open a shared list by address** (Lists tab). Both see the todo and
+   address into **Open a list** (Lists tab). Both see the todo and
    both are refused when adding one. Only B's checkbox is enabled.
 3. In B, tick the todo: the passkey prompt appears, the header shows
    _Delegated write signed_, and A's row updates. Click **Rename** on the
@@ -298,7 +298,7 @@ The three-word list above stays public. To exercise access control, use a
    "My todos" and copy the shown `/orbitdb/…` address. (**Create private
    list** on the Lists tab makes another one.)
 2. In browser B (guest), create a _different_ passkey, paste the address into
-   **Open a shared list by address** (Lists tab), and open it. You see the owner's todo,
+   **Open a list** (Lists tab), and open it. You see the owner's todo,
    but adding one is **denied** with a visible error.
 3. In browser A, copy browser B's **Passkey DID** (its Account tab) into the
    **Write permissions** panel (Lists tab) and click **Add DID**.

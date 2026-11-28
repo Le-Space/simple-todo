@@ -6,21 +6,26 @@
 	 * "Open a shared list by address").
 	 *
 	 * An address, or a link that carries one, opens here. Words, typed or from a
-	 * link, go to the page: a three-word list is the start's own list, so other
-	 * words go through the start dialog, as words from a link always did, and
-	 * the reader sees which list it is before joining it.
+	 * link, go to the page (`openWords`): a three-word list is the browser's
+	 * shared list, which the page swaps on the running node, as "Join a shared
+	 * list" beside this does (#128). The start dialog used to come back for
+	 * them; somebody who typed the words knows which list they are.
 	 */
-	import { createEventDispatcher } from 'svelte';
 	import { _ } from '$lib/i18n/index.js';
 	import { loadTodoDatabase } from './db-actions.js';
 	import { readListInput } from './list-input.js';
+
+	/**
+	 * Opens the three-word list behind these words.
+	 *
+	 * @type {(words: string) => Promise<unknown>}
+	 */
+	export let openWords;
 
 	let value = '';
 	let busy = false;
 	/** @type {string | null} */
 	let errorMessage = null;
-
-	const dispatch = createEventDispatcher();
 
 	async function open() {
 		const { address, words } = readListInput(value);
@@ -29,14 +34,9 @@
 			errorMessage = $_('lists.open.unknown');
 			return;
 		}
-		if (!address) {
-			dispatch('openWords', words);
-			value = '';
-			return;
-		}
 		busy = true;
 		try {
-			await loadTodoDatabase(address);
+			await (address ? loadTodoDatabase(address) : openWords(/** @type {string} */ (words)));
 			value = '';
 		} catch (error) {
 			errorMessage = error instanceof Error ? error.message : String(error);

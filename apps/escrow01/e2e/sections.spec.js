@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { RelayButtonDriver } from '@le-space/playwright';
 
-import { passConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { isConsentOpen, passConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { joinSharedList } from './join-list.mjs';
 import { openSection } from './sections.mjs';
 
 // escrow01: the page used to show everything at once, and on a phone the todos
@@ -61,10 +62,43 @@ test.describe('the page in tabs', () => {
 				.toMatch(new RegExp(`^#${section}&list=[^&]+$`));
 		}
 
-		// The switch to another list is where the todos are.
+		// The switch to another list is where the todos are. It leads to the lists
+		// tab and nowhere else: not to the start dialog (#128).
 		await page.getByTestId('switch-list').click();
 		await expect(page.getByTestId('section-listen')).toBeVisible();
 		expect(await shownSections(page)).toEqual(['section-listen']);
+		await page.waitForTimeout(500);
+		expect(await isConsentOpen(page)).toBe(false);
+	});
+
+	test('"Switch list" and the lists tab join another list without the start dialog', async ({
+		page
+	}) => {
+		test.setTimeout(timeout * 2);
+		// #128: joining used to reopen the start dialog -- the consent screen, for
+		// somebody who had long given it. Both ways in the lists tab join on the
+		// running page now.
+		await openReadyApp(page);
+		const peerBefore = await page.evaluate(() => window.__simpleTodoE2E?.getPeerId?.() ?? null);
+
+		await joinSharedList(page, 'brisa-arena-sal', { via: 'switch-list', timeout });
+
+		// "Open a list" takes three words as well, and joins them the same way.
+		await page.getByTestId('open-db-address-input').fill('luna camino verde');
+		await page.getByTestId('open-db-button').click();
+		await expect(page.getByTestId('active-shared-list-name')).toHaveText('luna-camino-verde', {
+			timeout
+		});
+		await expect(page.getByTestId('open-db-address-input')).toHaveValue('');
+		expect(await isConsentOpen(page)).toBe(false);
+
+		// The same node all along: no restart, so the peer id did not change.
+		expect(await page.evaluate(() => window.__simpleTodoE2E?.getPeerId?.() ?? null)).toBe(
+			peerBefore
+		);
+		await openSection(page, 'aufgaben');
+		await expect(page.getByTestId('active-list-name')).toHaveText('luna-camino-verde');
+		await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled();
 	});
 
 	test('a half-typed todo and a half-typed list name survive a trip through the tabs', async ({

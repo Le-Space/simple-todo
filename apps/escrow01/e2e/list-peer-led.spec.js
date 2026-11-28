@@ -10,6 +10,8 @@
  */
 import { test, expect } from '@playwright/test';
 import { passConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { joinSharedList } from './join-list.mjs';
+import { openSection } from './sections.mjs';
 
 const timeout = 90000;
 
@@ -31,8 +33,12 @@ async function openBrowser(browser, { mnemonic, webrtc }) {
 	}
 	const page = await context.newPage();
 	await page.goto('/');
-	await passConsent(page, { mnemonic, ...(webrtc ? {} : { persistent: true }) });
+	await passConsent(page, webrtc ? {} : { persistent: true });
 	await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
+	// The shared list is joined in the lists tab, after the start (#128), and
+	// the LED sits above the todos: back to their tab, where a person reads it.
+	await joinSharedList(page, mnemonic, { timeout });
+	await openSection(page, 'aufgaben');
 	return { context, page };
 }
 

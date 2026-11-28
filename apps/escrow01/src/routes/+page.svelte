@@ -1,6 +1,6 @@
 <script>
 	import { recall, remember } from '@simple-todo/todo/browser-memory.js';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { get } from 'svelte/store';
 	import { createListLink } from '@simple-todo/todo/list-link.js';
 	import { t } from '@simple-todo/ui/i18n.js';
@@ -204,21 +204,63 @@
 	let joinWords = '';
 	$: selectedMnemonic = joinList ? joinWords : ownMnemonic;
 	let activeMnemonic = '';
+	/*
+		escrow01 (#128): whether the dialog's settings offer "Join a shared list".
+		Only when the page came with words -- a link, or a return to the list the
+		last start joined -- so the reader sees which list the start opens and can
+		untick it. Joining otherwise belongs to the lists tab, after the start.
+		Not `joinList` itself: unticking would take the box away.
+	*/
+	let dialogOffersJoin = false;
+
+	// The lists tab's "Join a shared list": the code in its field, whether a link
+	// brought it, and the field, to put the cursor in.
+	let tabJoinWords = '';
+	let tabJoinLinked = false;
+	/** @type {{ focus: () => void } | undefined} */
+	let tabJoinField;
+	let focusTabJoin = false;
 
 	// The open list travels in the URL fragment — `#list=` for the three words,
 	// `#db=` for one list by its address — so a link, or the page QR, opens the
-	// same list on another device. Words from a link go through the dialog like
-	// typed ones: the reader sees which list it is before joining it.
+	// same list on another device. Words from a link are not joined unasked: the
+	// reader sees which list it is first. Before the start that is the dialog,
+	// which is there anyway; after it, the lists tab's "Join a shared list"
+	// (#128), never the dialog again.
 	const listLink = createListLink({
 		openWords: (words) => {
+			if ($initializationStore.isInitialized) {
+				offerToJoin(words);
+				return;
+			}
 			joinWords = words;
 			joinList = true;
+			dialogOffersJoin = true;
 			linkedWords = words;
 			showWelcome = false;
 			showModal = true;
 		},
 		openAddress: openLinkedList
 	});
+
+	/**
+	 * Words a link brought into the running page: in the lists tab's field, as
+	 * they are, for the reader to join or not.
+	 *
+	 * @param {string} words
+	 */
+	function offerToJoin(words) {
+		tabJoinWords = words;
+		tabJoinLinked = true;
+		focusTabJoin = true;
+		window.location.hash = '#listen';
+	}
+	// After the tab has opened: opening a section scrolls to its top, and the
+	// field sits in its third part.
+	$: if (focusTabJoin && $currentSection === 'listen' && tabJoinField) {
+		focusTabJoin = false;
+		void tick().then(() => tabJoinField?.focus());
+	}
 	onMount(() => listLink.listen());
 
 	/** @param {string} address */
@@ -270,8 +312,6 @@
 	 * @type {string | null}
 	 */
 	let linkedWords = null;
-	/** Opens the dialog on its settings, for "change the list". */
-	let consentOpensAdvanced = false;
 
 	// The button says what its press does: the press is the consent.
 	$: proceedText =
@@ -335,9 +375,10 @@
 		// The dialog shows this now, so a stale one would accuse the attempt that
 		// is only just starting.
 		error = null;
-		// escrow01: a shared list only when one was asked for -- "Join a shared
-		// list" ticked, words from a link, or the dialog opened again to change
-		// the list. Anything else ends in one's own list (`openStartList`).
+		// escrow01: a shared list only when one was asked for -- words from a
+		// link, or a return to the list the last start joined, with "Join a
+		// shared list" left ticked. Anything else ends in one's own list
+		// (`openStartList`); joining another list is the lists tab's (#128).
 		const wordsChosen = joinList;
 		// Held from before the start, not from when the home list begins to open:
 		// in between, the form would be enabled on the shared list for a moment,
@@ -351,8 +392,7 @@
 		// Kept means the decision to start is kept too, so the dialog does not
 		// come back; in memory mode it is not, and a reload asks again (#9).
 		rememberDecision = storageMode === 'indexeddb';
-		// Both describe how the dialog was opened this time, not the next time.
-		consentOpensAdvanced = false;
+		// It describes how the dialog was opened this time, not the next time.
 		linkedWords = null;
 		const canonicalMnemonic = normalizeSpanishMnemonic(selectedMnemonic);
 		// The list started is this browser's list from now on (it is remembered
@@ -506,6 +546,7 @@
 			if (followed || rejoined) {
 				joinWords = fromAddress;
 				joinList = true;
+				dialogOffersJoin = true;
 			}
 			if (followed) linkedWords = fromAddress;
 			if (listLink.initial.rejected.length > 0) {
@@ -624,22 +665,52 @@
 	}
 
 	/**
-	 * Words typed or pasted into "Open a list". This browser's own are its
-	 * three-word list, put on screen at once. Other words go through the start
-	 * dialog, on its settings, as words from a link do: joining another
-	 * three-word list is a new start, and the dialog says which list it is.
+	 * escrow01 (#128): "Join a shared list" in the lists tab, and words typed or
+	 * pasted into "Open a list" beside it.
+	 *
+	 * This browser's own words are its three-word list, put on screen at once.
+	 * Other words take that place: the list behind them is opened on the running
+	 * node (`joinThreeWordList` in p2p.js) and put on screen. It used to be a new
+	 * start: the dialog came back -- the consent screen, for somebody who had
+	 * long given it -- and its press built the whole node again.
+	 *
+	 * Kept like a start that joined, so that a reload comes back to this list
+	 * and does not greet the return as a link (F8 of the 24.11. review): the
+	 * words are this browser's from now on, and the ones it last joined.
+	 *
+	 * Throws, so the form it came from can say why it failed.
 	 *
 	 * @param {string} words
 	 */
-	function openListByWords(words) {
-		if (words === activeMnemonic) {
-			void handleOpenSharedList();
-			return;
+	async function joinSharedList(words) {
+		const canonical = normalizeSpanishMnemonic(words);
+		if (canonical === activeMnemonic) {
+			await openSharedList();
+			rememberJoined(canonical);
+		} else {
+			const { joinThreeWordList } = await import('$lib/p2p.js');
+			await joinThreeWordList(canonical);
+			activeMnemonic = canonical;
+			ownMnemonic = canonical;
+			try {
+				remember(SPANISH_MNEMONIC_STORAGE_KEY, canonical);
+			} catch {
+				// ignore storage errors
+			}
+			rememberJoined(canonical);
 		}
-		joinWords = words;
-		joinList = true;
-		consentOpensAdvanced = true;
-		showModal = true;
+		// The list on screen is the one asked for; a home list still being looked
+		// for in the background does not take over (`unlessSwitchedSince`).
+		homeListOpening = false;
+		// The field is done with when it held these words; other words half typed
+		// there, while "Open a list" joined, stay.
+		if (
+			isValidSpanishMnemonic(tabJoinWords) &&
+			normalizeSpanishMnemonic(tabJoinWords) === canonical
+		) {
+			tabJoinWords = '';
+			tabJoinLinked = false;
+		}
 	}
 
 	/**
@@ -921,7 +992,6 @@
 		clauses={consentClauses}
 		summary={consentSummary}
 		{proceedText}
-		advancedOpen={consentOpensAdvanced}
 		elementStrings={$json('consent.element')}
 		bind:technical={$technicalView}
 		hideSections={[NETWORK_CHECK, NETWORK_ADDRESSES]}
@@ -953,7 +1023,9 @@
 		</svelte:fragment>
 		<svelte:fragment slot="advanced">
 			<KeepInBrowser bind:mode={storageMode} />
-			<JoinSharedList bind:join={joinList} bind:value={joinWords} />
+			{#if dialogOffersJoin}
+				<JoinSharedList bind:join={joinList} bind:value={joinWords} />
+			{/if}
 			<!-- Only a label in the passkey picker, so only in the technical view. -->
 			{#if $technicalView && identityMode === 'create'}
 				<label class="block rounded-lg border border-border p-3 text-sm">
@@ -1096,7 +1168,17 @@
 				</h2>
 				<div class="mt-2 grid gap-5 sm:grid-cols-2 sm:gap-6">
 					<NewPrivateListButton />
-					<OpenDatabaseForm on:openWords={(event) => openListByWords(event.detail)} />
+					<!-- What somebody gave you: anything at all, or the three words (#128). -->
+					<div class="grid min-w-0 content-start gap-5">
+						<OpenDatabaseForm openWords={joinSharedList} />
+						<JoinSharedList
+							variant="form"
+							bind:this={tabJoinField}
+							bind:value={tabJoinWords}
+							linked={tabJoinLinked}
+							submit={joinSharedList}
+						/>
+					</div>
 				</div>
 			</section>
 		{:else}

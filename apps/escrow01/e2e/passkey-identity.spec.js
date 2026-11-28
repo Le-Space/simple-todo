@@ -5,6 +5,8 @@ import {
 	passConsent,
 	waitForConsent
 } from '@simple-todo/e2e-kit/consent.mjs';
+import { recordCeremonies, takeCeremonies } from '@simple-todo/e2e-kit/webauthn.mjs';
+import { joinSharedList } from './join-list.mjs';
 import { openSection } from './sections.mjs';
 
 // Chapter (passkey01): Alice and Bob each register a WebAuthn passkey in
@@ -108,9 +110,15 @@ async function addVirtualAuthenticator(page) {
  * @param {{ label: string }} identity
  */
 async function openReadyAppWithNewPasskey(page, { label }) {
+	await recordCeremonies(page);
 	await page.goto(testUrl);
-	await passConsent(page, { identity: 'create', label, mnemonic: sharedMnemonic });
+	await passConsent(page, { identity: 'create', label });
 	await expectAppReady(page);
+	await takeCeremonies(page);
+	// The shared list is joined in the lists tab, after the start (#128), on the
+	// running node: the passkey is not asked again.
+	await joinSharedList(page, sharedMnemonic, { timeout: collaborationTimeout });
+	expect(await takeCeremonies(page), 'passkey prompts while joining').toEqual([]);
 }
 
 /** @param {import('@playwright/test').Page} page */
@@ -121,8 +129,11 @@ async function proceedWithExistingPasskey(page) {
 		await expectAppReady(page);
 		return;
 	}
-	await passConsent(page, { identity: 'existing', mnemonic: sharedMnemonic });
+	// The dialog offers the list joined last, ticked, where the device kept
+	// it; in memory mode it is joined again in the lists tab.
+	await passConsent(page, { identity: 'existing' });
 	await expectAppReady(page);
+	await joinSharedList(page, sharedMnemonic, { timeout: collaborationTimeout });
 }
 
 /** @param {import('@playwright/test').Page} page */
