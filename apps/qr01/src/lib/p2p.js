@@ -491,22 +491,6 @@ async function openInitialTodoDatabase(address, databaseName) {
  * @param {any} heliaNode
  */
 async function createOrbitDBInstance(heliaNode) {
-	if (!activePasskeyCredential) {
-		ownDidStore.set(null);
-		return keepLogsWhereTheChoiceSays(
-			await createOrbitDB({
-				ipfs: heliaNode,
-				id: getOrCreateOrbitDBIdentityId(),
-				// Without identities of our own, `createOrbitDB` builds a keystore in
-				// IndexedDB -- the signing key, on a device that was told nothing
-				// would be kept (#9).
-				...(getPersistentStorageEnabled()
-					? {}
-					: { identities: await createMemoryIdentities(heliaNode) })
-			})
-		);
-	}
-
 	// Identity proofs in the first format are refused (provider 0.14.0,
 	// GHSA-7j39-c465-x35x). Their challenge was a bare 32-byte hash, so one
 	// signature this passkey made for anything else that signs 32 bytes could
@@ -523,12 +507,32 @@ async function createOrbitDBInstance(heliaNode) {
 	// relays keep the provider's default and still accept such proofs.
 	configureWebAuthn({ acceptLegacyProofs: false });
 
-	// Register the provider type once so Identities can verify webauthn
-	// identities received from other peers.
+	// Register the provider type first, on every path. It used to sit behind
+	// the passkey branch below, so a browser *without* a passkey never
+	// registered it — and OrbitDB cannot verify an identity whose provider it
+	// does not know: an anonymous peer silently kept none of the entries a
+	// passkey wrote, while the open list promised collaboration across both
+	// kinds of identity (#78).
 	try {
 		useIdentityProvider(OrbitDBWebAuthnIdentityProviderFunction);
 	} catch {
 		// Already registered — fine.
+	}
+
+	if (!activePasskeyCredential) {
+		ownDidStore.set(null);
+		return keepLogsWhereTheChoiceSays(
+			await createOrbitDB({
+				ipfs: heliaNode,
+				id: getOrCreateOrbitDBIdentityId(),
+				// Without identities of our own, `createOrbitDB` builds a keystore in
+				// IndexedDB -- the signing key, on a device that was told nothing
+				// would be kept (#9).
+				...(getPersistentStorageEnabled()
+					? {}
+					: { identities: await createMemoryIdentities(heliaNode) })
+			})
+		);
 	}
 
 	// The DID is the passkey's own P-256 key. OrbitDB signs entries with a
