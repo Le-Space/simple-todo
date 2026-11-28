@@ -97,8 +97,8 @@ Treuhand-Hälfte von [de2do](https://github.com/NiKrause/de2do).
   die Zustimmung; die Zeile darunter sagt das. Die anderen Wege hinein sind Links darunter: „Schon
   einen Passkey? Damit anmelden“ und „Ohne Passkey ansehen – dann ohne Budget“. „Hinweise und
   Einstellungen“ ist ein zweiter Bildschirm im selben Dialog: **In diesem Browser behalten**
-  (angehakt; auf einem geteilten Rechner abhaken), **Einer geteilten Liste beitreten** (das Feld für
-  den Teilen-Code erscheint auf Wunsch), die technische Ansicht und alle Hinweise. Behalten ist ein
+  (angehakt; auf einem geteilten Rechner abhaken), **Einer geteilten Liste beitreten** (nur für
+  Wörter, die ein Link mitbrachte, damit man sie abwählen kann), die technische Ansicht und alle Hinweise. Behalten ist ein
   Wiederkommen mit Passkey ein Tippen („Willkommen zurück“), und ohne Passkey öffnet die App sofort;
   ohne Haken wird nichts behalten, nicht einmal die Entscheidung, also kommt der Dialog wieder.
 - **Der Start endet in einer eigenen Liste.** Ohne Link zeigt der Start auf eine private Liste, „Meine
@@ -112,6 +112,12 @@ Treuhand-Hälfte von [de2do](https://github.com/NiKrause/de2do).
   Wörter neben der offenen Liste, mit **Diese Liste öffnen** (`openSharedList` in
   [`db-actions.js`](../src/lib/db-actions.js)): kein Neustart, keine Passkey-Abfrage, und von da an
   führen die Wörter, der Link und der QR-Code dorthin, wo die eigenen Aufgaben landen.
+- **Einer anderen Drei-Wort-Liste tritt man im Tab „Listen“ bei.** **Einer geteilten Liste
+  beitreten** steht neben **Liste öffnen**, und **Liste wechseln** über den Aufgaben führt dorthin.
+  Es öffnet die Liste hinter den Wörtern im laufenden Knoten (`joinThreeWordList` in
+  [`p2p.js`](../src/lib/p2p.js)): kein Neustart, keine Passkey-Abfrage, und der Startdialog kommt
+  nicht wieder. Wörter aus einem Link, der bei laufender Seite ankommt, warten in diesem Feld, bis man
+  beitritt (#128).
 - **Ein Licht sagt, wie der andere Browser verbunden ist.** Unter dem Listennamen: weiß, kein anderer
   Browser; grün, eine direkte WebRTC-Verbindung; gelb, nur über den Relay. Es liest
   `connection.limits`, nicht die Adresse ([`list-peers.js`](../src/lib/list-peers.js)).

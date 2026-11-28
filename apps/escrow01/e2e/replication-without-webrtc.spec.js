@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { passConsent } from '@simple-todo/e2e-kit/consent.mjs';
 import { generateSpanishMnemonic } from '@simple-todo/todo/spanish-mnemonic.js';
+import { joinSharedList } from './join-list.mjs';
 import { openSection } from './sections.mjs';
 
 /**
@@ -133,9 +134,11 @@ async function openWithoutWebRTC(page, { mnemonic, label }) {
 	// Kept in the browser, so the app reads the device where the init script put
 	// the switch: in memory mode a setting lives in the tab, and the seeded value
 	// is never seen (#9). The relay is on by default in this chapter.
-	await passConsent(page, { mnemonic, persistent: true });
+	await passConsent(page, { persistent: true });
 
 	await expect(getTodoInput(page)).toBeEnabled({ timeout });
+	// The shared list is joined in the lists tab, after the start (#128).
+	await joinSharedList(page, mnemonic, { timeout });
 	await expectWebRTCOff(page, label);
 }
 

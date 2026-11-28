@@ -490,6 +490,12 @@
 			"placeholder": "luna-camino-verde, Link oder /orbitdb/…",
 			"unknown": "Das sind weder drei Wörter noch ein Link zu einer Liste noch eine Listenadresse."
 		},
+		"join": {
+			"submit": "Beitreten",
+			"busy": "Wird beigetreten …",
+			"linked": "Diesen Teilen-Code hat ein Link mitgebracht. Mit „Beitreten“ öffnen Sie seine Liste.",
+			"failed": "Der Beitritt zur geteilten Liste ist fehlgeschlagen: {reason}"
+		},
 		"permissions": {
 			"heading": "Wer schreiben darf ({count})",
 			"hint": "Lassen Sie jemanden über seine DID hinein. In einer versiegelten Liste liest die Person sie dann auch.",

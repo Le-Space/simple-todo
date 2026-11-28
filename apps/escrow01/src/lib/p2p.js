@@ -47,6 +47,7 @@ import {
 import {
 	activeKeyStore,
 	initializeDatabase,
+	replaceSharedList,
 	todoDBAddressStore,
 	todoDBStore,
 	todosStore
@@ -302,6 +303,48 @@ export async function initializeP2P(
 		});
 		throw error;
 	}
+}
+
+/**
+ * escrow01 (#128): join another three-word list from the lists tab, on the
+ * node that is running.
+ *
+ * Joining used to be a start of its own: the dialog came back, and its press
+ * stopped libp2p, Helia and OrbitDB and built them again around the new words.
+ * Nothing about the session changes when the list does, though -- the same
+ * identity, the same peers, the same relay -- so this opens the list behind
+ * the words on the OrbitDB already there, the way the start opened the
+ * browser's own. No connection drops, and the passkey is not asked.
+ *
+ * The list it replaces is closed: it was the browser's three-word list, and
+ * the joined one is that from now on, as after a start that joined it.
+ *
+ * @param {string} words the three words, normalized
+ * @returns {Promise<{ address: string }>}
+ */
+export async function joinThreeWordList(words) {
+	if (!orbitdb) throw new Error(translate('errors.orbitdbNotReady'));
+	const previous = todoDB;
+	const previousName = activeTodoDatabaseName;
+	const previousDefaultAddress = defaultTodoDbAddress;
+	let next;
+	try {
+		next = await openInitialTodoDatabase('', words);
+	} catch (error) {
+		activeTodoDatabaseName = previousName;
+		defaultTodoDbAddress = previousDefaultAddress;
+		throw error;
+	}
+	todoDB = next;
+	const opened = await replaceSharedList(next);
+	if (previous && previous !== next) {
+		await previous
+			.close()
+			.catch((/** @type {unknown} */ error) =>
+				console.warn('Closing the previous three-word list:', error)
+			);
+	}
+	return opened;
 }
 
 /**

@@ -256,9 +256,11 @@ Drei-Wort-Liste des Browsers wird weiter im Hintergrund geöffnet, und sie ist w
    (`#list=…`). Vorher bietet die Seite keine Wörter zum Weitergeben an: Der Start endet in „Meine
    Aufgaben“, und die Drei-Wort-Liste ist nur darunter offen, wohin die eigenen Aufgaben nicht
    gelangen.
-4. **Im zweiten beitreten** — den Link öffnen oder den QR-Code der Seite scannen; oder unter dem
-   Startknopf **Einstellungen** öffnen, **Einer geteilten Liste beitreten** anhaken und die Wörter
-   einfügen. Dann den Startknopf drücken.
+4. **Im zweiten beitreten** — den Link öffnen oder den QR-Code der Seite scannen und den Startknopf
+   drücken; der Dialog nennt die Liste. Oder ohne ihn starten, den Tab **Listen** öffnen (**Liste
+   wechseln** über den Aufgaben führt auch dorthin), unter **Einer geteilten Liste beitreten** die
+   Wörter eingeben und **Beitreten** drücken. Das geschieht in der laufenden Seite: Der Startdialog
+   kommt nicht wieder, und der Passkey wird nicht gefragt.
 5. **Auf die Verbindung warten** — die App findet den anderen Peer und verbindet sich.
 6. **Aufgaben eintragen** in einem Browser und zusehen, wie sie im anderen erscheinen. Auf einer
    geteilten Liste sagt das Formular, dass Delegation eine private Liste braucht, und bietet an, eine
@@ -274,8 +276,8 @@ Es braucht drei Passkeys — drei Browser oder drei Profile eines Browsers:
    Liste, „Meine Aufgaben“. Eine Aufgabe eintippen, **An eine andere DID delegieren** anhaken und die
    **Passkey-DID** von Browser B einfügen (sein Tab „Konto“). Hinzufügen — die erste Aufgabe legt die
    Liste an — und dann die Adresse `/orbitdb/…` kopieren.
-2. In den Browsern B (Bob) und C (Mallory), jeder mit eigenem Passkey, die Adresse in **Geteilte
-   Liste über ihre Adresse öffnen** einfügen (Tab „Listen“). Beide sehen die Aufgabe, und beide
+2. In den Browsern B (Bob) und C (Mallory), jeder mit eigenem Passkey, die Adresse in **Liste
+   öffnen** einfügen (Tab „Listen“). Beide sehen die Aufgabe, und beide
    werden abgewiesen, wenn sie eine eintragen. Nur in B ist das Häkchen aktiv.
 3. In B die Aufgabe abhaken: Die Passkey-Abfrage erscheint, die Kopfzeile zeigt _Änderung
    unterschrieben_, und die Zeile in A ändert sich. In B in der Zeile **Umbenennen** klicken und
@@ -295,8 +297,8 @@ Liste** nehmen und über die Adresse teilen:
 1. In Browser A (Besitz) **Passkey anlegen und starten** drücken, eine Aufgabe in „Meine Aufgaben“
    eintragen und die angezeigte Adresse `/orbitdb/…` kopieren. (**Private Liste anlegen** im Tab
    „Listen“ legt eine weitere an.)
-2. In Browser B (Gast) einen _anderen_ Passkey anlegen, die Adresse in **Geteilte Liste über ihre
-   Adresse öffnen** einfügen (Tab „Listen“) und öffnen. Die Aufgabe aus A ist zu sehen, aber eine
+2. In Browser B (Gast) einen _anderen_ Passkey anlegen, die Adresse in **Liste öffnen** einfügen
+   (Tab „Listen“) und öffnen. Die Aufgabe aus A ist zu sehen, aber eine
    eigene einzutragen wird mit einer sichtbaren Meldung **abgelehnt**.
 3. In Browser A die **Passkey-DID** von Browser B (sein Tab „Konto“) im Panel **Schreibrechte** (Tab
    „Listen“) einfügen und **DID hinzufügen** klicken.

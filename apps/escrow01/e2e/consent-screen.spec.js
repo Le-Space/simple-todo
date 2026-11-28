@@ -10,6 +10,7 @@ import {
 	passConsent,
 	waitForConsent
 } from '@simple-todo/e2e-kit/consent.mjs';
+import { joinSharedList } from './join-list.mjs';
 import { openSection } from './sections.mjs';
 
 const timeout = 30000;
@@ -80,9 +81,10 @@ test.describe('Consent screen', () => {
 	test('names the requirement that is actually holding the button, and leads to it', async ({
 		page
 	}) => {
-		// The share code holds the button only for somebody who asked to join a
-		// list. A press then leads to the field that is wrong, with the cursor in it.
-		await page.goto('/');
+		// The share code holds the button only where the start is to join a list,
+		// and the dialog offers that only to words a link brought (#128). A press
+		// then leads to the field that is wrong, with the cursor in it.
+		await page.goto(`/#list=${encodeURIComponent('brisa-arena-sal')}`);
 		await waitForConsent(page);
 
 		const proceed = page.getByTestId('consent-proceed');
@@ -90,8 +92,9 @@ test.describe('Consent screen', () => {
 		await expect(hint).toHaveCount(0);
 
 		await openAdvanced(page);
-		await page.getByTestId('consent-join-list').check();
+		await expect(page.getByTestId('consent-join-list')).toBeChecked();
 		const field = page.getByTestId('shared-list-mnemonic-input');
+		await expect(field).toHaveValue('brisa-arena-sal');
 		await field.fill('not a mnemonic at all');
 		await expect(proceed).toHaveAttribute('aria-disabled', 'true');
 		await expect(hint).toContainText('Enter a valid share code under “Settings”');
@@ -113,7 +116,8 @@ test.describe('Consent screen', () => {
 
 	test('waits neutrally: the app colour while it can go, grey while it waits', async ({ page }) => {
 		// A faded coral read as an error before anybody had done anything.
-		await page.goto('/');
+		// Words from a link, so that there is a share code to empty (#128).
+		await page.goto(`/#list=${encodeURIComponent('brisa-arena-sal')}`);
 		await waitForConsent(page);
 
 		const proceed = page.getByTestId('consent-proceed');
@@ -124,7 +128,7 @@ test.describe('Consent screen', () => {
 		expect(r - Math.max(g, b)).toBeGreaterThan(80);
 
 		await openAdvanced(page);
-		await page.getByTestId('consent-join-list').check();
+		await page.getByTestId('shared-list-mnemonic-input').fill('');
 		await expect.poll(colour).not.toBe(ready);
 		const [wr, wg, wb] = (await colour()).match(/\d+/g).map(Number);
 		// Grey: no channel far from the others.
@@ -679,7 +683,8 @@ test.describe('Consent screen', () => {
 		await waitForConsent(page);
 		await expect(page.getByTestId('consent-linked-list')).toHaveCount(0);
 		await openAdvanced(page);
-		await expect(page.getByTestId('consent-join-list')).not.toBeChecked();
+		// Nor does it offer to join a list: no link brought one (#128).
+		await expect(page.getByTestId('consent-join-list')).toHaveCount(0);
 		// Memory mode forgot the way taken too, so the start ends in the list to
 		// come again, with the same words beside it.
 		await passConsent(page);
@@ -696,6 +701,70 @@ test.describe('Consent screen', () => {
 				`You came through a link to the shared list “${own}”`
 			);
 			await expect(guest.getByTestId('shared-list-mnemonic-input')).toHaveValue(own);
+		} finally {
+			await context.close();
+		}
+	});
+
+	test('a plain start offers no list to join: that is the lists tab, after the start', async ({
+		page
+	}) => {
+		// #128: the first-run consent and everyday switching between lists are two
+		// things. The dialog offers "Join a shared list" only to words a link
+		// brought, so they can be declined (the test above).
+		await page.goto('/');
+		await waitForConsent(page);
+		await openAdvanced(page);
+		await expect(page.getByTestId('storage-keep')).toBeVisible();
+		await expect(page.getByTestId('shared-list-selector')).toHaveCount(0);
+		await expect(page.getByTestId('consent-join-list')).toHaveCount(0);
+	});
+
+	test('a list joined in the lists tab is where a return comes back, and no link greets it', async ({
+		page,
+		browser
+	}) => {
+		test.setTimeout(timeout * 6);
+		// F8 of the 24.11. review, for a list joined after the start: the app
+		// writes it into the address, and a reload must read that back as this
+		// browser's list, not as a link somebody followed.
+		const words = 'brisa-arena-sal';
+
+		// Kept in this browser: the reload starts without the dialog, in that list.
+		await page.goto('/');
+		await passConsent(page);
+		await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
+		await joinSharedList(page, words, { timeout });
+		await expect.poll(() => new URL(page.url()).hash).toContain(`list=${words}`);
+
+		await page.reload();
+		await page.waitForTimeout(3000);
+		expect(await isConsentOpen(page)).toBe(false);
+		await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
+		await openSection(page, 'listen');
+		await expect(page.getByTestId('shared-list-details')).toHaveAttribute('data-kind', 'shared', {
+			timeout
+		});
+		await expect(page.getByTestId('active-shared-list-name')).toHaveText(words);
+
+		// Nothing kept: the dialog comes back, as it should, but without a link
+		// it never saw and without a list to join.
+		const context = await browser.newContext();
+		const forgetful = await context.newPage();
+		try {
+			await forgetful.goto('/');
+			await passConsent(forgetful, { persistent: false });
+			await expect(forgetful.getByPlaceholder('What needs to be done?')).toBeEnabled({
+				timeout
+			});
+			await joinSharedList(forgetful, words, { timeout });
+			await expect.poll(() => new URL(forgetful.url()).hash).toContain(`list=${words}`);
+
+			await forgetful.reload();
+			await waitForConsent(forgetful);
+			await expect(forgetful.getByTestId('consent-linked-list')).toHaveCount(0);
+			await openAdvanced(forgetful);
+			await expect(forgetful.getByTestId('consent-join-list')).toHaveCount(0);
 		} finally {
 			await context.close();
 		}

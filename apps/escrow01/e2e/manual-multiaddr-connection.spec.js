@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { passConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { joinSharedList } from './join-list.mjs';
 import { openSection } from './sections.mjs';
 import { pinTechnicalView } from './technical-view.mjs';
 
@@ -94,10 +95,12 @@ async function openReadyApp(page) {
 	// Own multiaddrs and the manual connect form are the technical view's.
 	await pinTechnicalView(page);
 	await page.goto(testUrl);
-	await passConsent(page, { mnemonic: sharedMnemonic });
+	await passConsent(page);
 	await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({
 		timeout: connectionTimeout
 	});
+	// The shared list is joined in the lists tab, after the start (#128).
+	await joinSharedList(page, sharedMnemonic, { timeout: connectionTimeout });
 }
 
 /** @param {import('@playwright/test').Page} page */

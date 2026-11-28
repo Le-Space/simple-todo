@@ -11,7 +11,9 @@ import {
 	writeRelayEvidence,
 	installEip1193WalletMock
 } from '@le-space/playwright';
-import { TodoBrowserAgent } from '@simple-todo/e2e-kit/remote/agent.mjs';
+// escrow01's own agent: the network details are in a tab here, and a shared
+// list is joined in the lists tab, after the start (#128).
+import { TodoBrowserAgent } from './remote/agent.mjs';
 import { selectPeerDialAddress } from '@simple-todo/e2e-kit/remote/main-scenario.mjs';
 import { generateSpanishMnemonic } from '@simple-todo/todo/spanish-mnemonic.js';
 
@@ -224,10 +226,10 @@ relayTest.describe('Relay Button', () => {
 					`starting relay provisioning E2E as ${account.address} (instance ${instanceName})`
 				);
 
-				// Chapter: pass the consent modal by opening the shared list named by
-				// the mnemonic — this gate must clear before the Relay Button appears.
+				// Chapter: pass the consent modal — this gate must clear before the
+				// Relay Button appears. Which list this page is on does not matter.
 				await deploymentPage.goto(APP_URL, { waitUntil: 'domcontentloaded' });
-				await passConsent(deploymentPage, { mnemonic: sharedMnemonic });
+				await passConsent(deploymentPage);
 
 				// Phase 1: Wallet + manifest + provision (deploy → instance → bootstrap).
 				const relay = await relayLifecycle.provision(deploymentPage, {

@@ -90,8 +90,8 @@ the escrow half of [de2do](https://github.com/NiKrause/de2do).
   does: **Create a passkey and start**. Its press is the consent; the line under it says so. The other
   ways in are links under it: "Already have a passkey? Sign in with it" and "Look around without a
   passkey – no budget then". "Notices and settings" is a second screen in the same dialog: **Keep in
-  this browser** (ticked; untick it on a shared computer), **Join a shared list** (the share-code
-  field appears on request), the technical view, and all notices. Kept, a return with a passkey is
+  this browser** (ticked; untick it on a shared computer), **Join a shared list** (only for words a
+  link brought, so they can be declined), the technical view, and all notices. Kept, a return with a passkey is
   one tap ("Welcome back"), and without one the app opens straight away; unticked, nothing is kept,
   not even the decision, so the dialog returns.
 - **The start ends in a list of one's own.** Without a link the start points to a private list, "My
@@ -104,6 +104,11 @@ the escrow half of [de2do](https://github.com/NiKrause/de2do).
   and the **Lists** tab copies nothing. It names the three words beside the open list, with **Open
   this list** (`openSharedList` in [`db-actions.js`](../src/lib/db-actions.js)): no restart, no
   passkey prompt, and from then on the words, the link and the QR code lead where one's todos go.
+- **Another three-word list is joined in the Lists tab.** **Join a shared list** sits beside **Open a
+  list**, and **Switch list** above the todos leads there. It opens the list behind the words on the
+  running node (`joinThreeWordList` in [`p2p.js`](../src/lib/p2p.js)): no restart, no passkey prompt,
+  and the start dialog does not come back. Words from a link that arrives while the page runs wait
+  in that field for the reader to join (#128).
 - **A light says how the other browser is connected.** Under the list name: white, no other browser;
   green, a direct WebRTC connection; yellow, only through the relay. It reads `connection.limits`,
   not the address ([`list-peers.js`](../src/lib/list-peers.js)).

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { passConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { isConsentOpen, passConsent } from '@simple-todo/e2e-kit/consent.mjs';
 import { expectPageQr, freshListWords, readListLink } from '@simple-todo/e2e-kit/page-qr.mjs';
 import { openSection } from './sections.mjs';
 
@@ -20,6 +20,39 @@ test.describe('Page QR and list link', () => {
 		await expect.poll(() => readListLink(page.url()).words).toBe(words);
 		const url = await expectPageQr(page, expect);
 		expect(readListLink(url).words).toBe(words);
+	});
+
+	test('a link followed in the running page brings its words to the lists tab, not the dialog', async ({
+		page
+	}) => {
+		test.setTimeout(timeout * 2);
+		// #128: after the start, words from a link are not joined unasked, and
+		// the start dialog does not come back for them either. They wait in "Join
+		// a shared list", as they are, for the reader to join.
+		await page.goto('/');
+		await passConsent(page);
+		await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
+		const words = freshListWords();
+		// Same document, as a link pasted into the address bar of this tab.
+		await page.evaluate((list) => {
+			window.location.hash = `list=${encodeURIComponent(list)}`;
+		}, words);
+
+		await expect(page.getByTestId('section-listen')).toBeVisible({ timeout });
+		const form = page.getByTestId('join-shared-list');
+		const field = form.getByTestId('shared-list-mnemonic-input');
+		await expect(field).toHaveValue(words);
+		await expect(field).toBeFocused();
+		await expect(form.getByTestId('join-shared-list-linked')).toBeVisible();
+		await expect(form.getByRole('alert')).toHaveCount(0);
+		expect(await isConsentOpen(page)).toBe(false);
+		// Not joined yet: the list on screen is still one's own, to come.
+		await expect(page.getByTestId('shared-list-details')).toHaveAttribute('data-kind', 'pending');
+
+		await form.getByTestId('join-shared-list-submit').click();
+		await expect(page.getByTestId('active-shared-list-name')).toHaveText(words, { timeout });
+		await expect.poll(() => readListLink(page.url()).words).toBe(words);
+		expect(await isConsentOpen(page)).toBe(false);
 	});
 
 	test('a private list goes into the link, and the link opens it in another browser', async ({
