@@ -57,7 +57,7 @@
 		hiddenTodosStore,
 		openSharedList
 	} from '$lib/db-actions.js';
-	import { openHomeList } from '$lib/home-list.js';
+	import { homeListSearchingStore, openHomeList } from '$lib/home-list.js';
 	import { supportsDelegation } from '$lib/delegated-access.js';
 	import ConsentModal from '@simple-todo/ui/ConsentModal.svelte';
 	import { NETWORK_ADDRESSES, NETWORK_CHECK } from '@simple-todo/ui/qr-intro-network.js';
@@ -94,6 +94,7 @@
 		IDENTITY_MODE_KEY,
 		identityTravelWarning,
 		lastStartWasAnonymous,
+		mayOwnListsElsewhere,
 		passkeyPromptsFor,
 		returningWithPasskey
 	} from '$lib/start/identity.js';
@@ -427,6 +428,7 @@
 				throw new IdentityChoiceError($_('consent.errorNoPasskey'));
 			}
 		}
+		identityMayOwnLists = mayOwnListsElsewhere(identityMode, passkeyCredential);
 		try {
 			remember(IDENTITY_MODE_KEY, passkeyCredential ? 'passkey' : 'anon');
 			// Only now, with the identity settled: kept from a start that failed
@@ -544,6 +546,12 @@
 	 */
 	let addressFromLink = listLink.initial.address;
 	let homeListOpening = false;
+	/**
+	 * #175: the last start ended with an existing passkey, so its lists may
+	 * exist elsewhere and the registry may not have reached this device yet.
+	 * Its first todo then waits a while for the registry before it makes a list.
+	 */
+	let identityMayOwnLists = false;
 	let privateListBusy = false;
 
 	/**
@@ -669,10 +677,15 @@
 	const handleAddTodo = async (event) => {
 		const { text, delegateDid, delegationExpiresAt, budgetAmount } = event.detail;
 		// escrow01: the first todo makes the list of one's own the start pointed
-		// to, and goes into it.
+		// to, and goes into it. With an existing passkey it may first wait for
+		// the registry to name one (#175); a second todo meanwhile waits for the
+		// same list.
 		if ($homeListPendingStore) {
 			try {
-				await openHomeList($_('lists.home.name'), { create: true });
+				await openHomeList($_('lists.home.name'), {
+					create: true,
+					restored: identityMayOwnLists
+				});
 			} catch (err) {
 				const reason = err instanceof Error ? err.message : String(err);
 				showToast($_('lists.home.openFailed', { values: { reason } }), 'error', 6000);
@@ -997,6 +1010,7 @@
 			<ActiveListHeading
 				mnemonic={activeMnemonic}
 				pendingName={$homeListPendingStore ? $_('lists.home.name') : null}
+				searching={$homeListSearchingStore}
 			/>
 		{/if}
 

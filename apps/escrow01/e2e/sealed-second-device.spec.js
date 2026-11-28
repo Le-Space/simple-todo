@@ -23,8 +23,13 @@
  *
  * Timings are logged. Since #173 the home list of a fresh device opens once
  * the registry names it; before, it stayed "to come" until the first todo.
- * Either way this spec writes a todo and asks that it lands in the old list,
- * under its old name, beside its old todo.
+ *
+ * #175: the first todo here is written at once, before the registry has
+ * arrived, and a second one right behind it -- what someone who sees an empty
+ * list does. Before #175 the first made a new list beside the old one. Now an
+ * existing passkey's first todo waits up to 10 s for the registry, and the
+ * second waits for the same list. Asked: both land in the old list, under its
+ * old name, beside its old todo, and the registry names that one list only.
  */
 import { test, expect } from '@playwright/test';
 import { passConsent, waitForConsent } from '@simple-todo/e2e-kit/consent.mjs';
@@ -105,27 +110,42 @@ test('a device that never saw this passkey finds its sealed home list, by name, 
 	await expect(todoInput(page)).toBeEnabled({ timeout: 120_000 });
 	step(`started again after ${Date.now() - started} ms`);
 
-	// Since #173 the home list opens once the registry names it; until then
-	// the first todo goes into the list the registry names, or into a new one
-	// when the registry has not arrived. Logged, not asserted.
-	const openedAlone = await page
-		.getByTestId('active-database-address')
-		.waitFor({ timeout: 60_000 })
+	// #175: the first todo right away. Whether the registry was still to come
+	// when it was written is logged and annotated, not asserted: a registry that
+	// came first leaves nothing to wait for, and the outcome asked below is the
+	// same either way.
+	const pending = await page.getByTestId('active-list-heading').getAttribute('data-pending');
+	const first = `first-${Date.now().toString(36)}`;
+	const second = `second-${Date.now().toString(36)}`;
+	step(
+		`first todo after ${Date.now() - started} ms, home list ${pending === 'true' ? 'still to come' : 'already open'}`
+	);
+	if (pending !== 'true') {
+		test.info().annotations.push({
+			type: 'not measured',
+			description: 'the home list was open before the first todo; #175 had nothing to wait for'
+		});
+	}
+	await todoInput(page).fill(first);
+	await page.getByTestId('add-todo-submit').click();
+	const firstWritten = Date.now();
+	const searched = await page
+		.getByTestId('active-list-searching')
+		.waitFor({ timeout: 2_000 })
 		.then(
 			() => true,
 			() => false
 		);
+	const secondDuringWait = await page.getByTestId('active-list-searching').isVisible();
+	await todoInput(page).fill(second);
+	await page.getByTestId('add-todo-submit').click();
 	step(
-		openedAlone
-			? `home list open by itself after ${Date.now() - started} ms`
-			: 'home list still to come after 60 s; the first todo finds it'
+		`"Looking for your lists" ${searched ? 'shown' : 'not shown'}; second todo ${secondDuringWait ? 'during' : 'after'} the wait`
 	);
 
-	step('the first todo here goes into the same list, which shows its name and old todo');
-	const later = `later-${Date.now().toString(36)}`;
-	await todoInput(page).fill(later);
-	await page.getByTestId('add-todo-submit').click();
-	await expect(page.getByText(later, { exact: true })).toBeVisible({ timeout });
+	step('both todos go into the old list, which shows its name and old todo');
+	await expect(page.getByText(first, { exact: true })).toBeVisible({ timeout });
+	await expect(page.getByText(second, { exact: true })).toBeVisible({ timeout });
 	await expect(page.getByTestId('active-database-address')).toHaveText(home, { timeout });
 	step(`home list found after ${Date.now() - started} ms`);
 	await expect(page.getByTestId('active-list-name')).toHaveText(name, { timeout });
@@ -137,4 +157,13 @@ test('a device that never saw this passkey finds its sealed home list, by name, 
 	await expect(
 		page.locator(`[data-testid="list-switcher-open"][data-address="${home}"]`)
 	).toContainText(name, { timeout });
+
+	// And no other: a list made here goes into the registry before its first
+	// todo shows. Held past the 10 s a first todo may wait (REGISTRY_WAIT_MS in
+	// home-list.js), so a list made by the end of a wait -- or of a second
+	// one -- would be listed by now.
+	const quiet = 12_000 - (Date.now() - firstWritten);
+	if (quiet > 0) await page.waitForTimeout(quiet);
+	await expect(page.getByTestId('list-switcher-open')).toHaveCount(1);
+	step('exactly one home list');
 });

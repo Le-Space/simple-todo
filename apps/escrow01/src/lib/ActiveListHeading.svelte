@@ -16,6 +16,12 @@
 	 * @type {string | null}
 	 */
 	export let pendingName = null;
+	/**
+	 * #175: the first todo is waiting for the registry to name a list of one's
+	 * own (`homeListSearchingStore` in home-list.js). Said, so the wait is not
+	 * silent: the todo shows once that list, or a new one, is open.
+	 */
+	export let searching = false;
 
 	const KINDS = ['shared', 'private', 'guest'];
 	$: list = $activeListStore;
@@ -38,7 +44,11 @@
 		<h2 class="truncate text-2xl font-bold" data-testid="active-list-name">
 			{name || $_('lists.switcher.unnamed')}
 		</h2>
-		{#if pendingName}
+		{#if pendingName && searching}
+			<p class="mt-0.5 text-xs text-faint" data-testid="active-list-searching" role="status">
+				{$_('lists.home.searching')}
+			</p>
+		{:else if pendingName}
 			<p class="mt-0.5 text-xs text-faint" data-testid="active-list-pending">
 				{$_('lists.home.pending')}
 			</p>

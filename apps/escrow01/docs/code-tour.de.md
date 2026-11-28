@@ -103,9 +103,12 @@ Treuhand-Hälfte von [de2do](https://github.com/NiKrause/de2do).
   ohne Haken wird nichts behalten, nicht einmal die Entscheidung, also kommt der Dialog wieder.
 - **Der Start endet in einer eigenen Liste.** Ohne Link zeigt der Start auf eine private Liste, „Meine
   Aufgaben“, die mit der ersten Aufgabe entsteht (`openHomeList` in
-  [`home-list.js`](../src/lib/home-list.js)); ein Wiederkommen findet sie wieder. Ein Link mit drei
-  Wörtern (`#list=`) öffnet stattdessen diese geteilte Liste, wo das Formular sagt, dass Delegation
-  eine private Liste braucht; ein Link mit einer Adresse (`#db=`) öffnet diese Liste.
+  [`home-list.js`](../src/lib/home-list.js)); ein Wiederkommen findet sie wieder. Auf einem Gerät,
+  das den Passkey noch nicht kennt, wartet die erste Aufgabe eines dort wiederhergestellten Passkeys
+  bis zu 10 s auf das Listenverzeichnis („Ihre Listen werden gesucht …“). So landet sie in der Liste,
+  die das Verzeichnis nennt, statt in einer zweiten; ein hier neu angelegter Passkey wartet nicht. Ein
+  Link mit drei Wörtern (`#list=`) öffnet stattdessen diese geteilte Liste, wo das Formular sagt, dass
+  Delegation eine private Liste braucht; ein Link mit einer Adresse (`#db=`) öffnet diese Liste.
 - **Zum Weitergeben gibt es nur die Liste auf dem Schirm.** Die Drei-Wort-Liste des Browsers bleibt
   unter der eigenen offen. Bis die erste Aufgabe „Meine Aufgaben“ anlegt, tragen Adresszeile und
   QR-Code der Seite deshalb keine Liste, und der Tab **Listen** kopiert nichts. Er nennt die drei

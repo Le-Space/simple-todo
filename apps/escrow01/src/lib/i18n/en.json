@@ -456,6 +456,7 @@
 			"pending": "Made with your first todo",
 			"pendingNote": "This list is made with your first todo. Until then it has no address, link or QR code to pass on.",
 			"opening": "Opening your list …",
+			"searching": "Looking for your lists …",
 			"openFailed": "Your own list could not be opened, so you are in the shared one: {reason}"
 		},
 		"create": {

@@ -456,6 +456,7 @@
 			"pending": "Entsteht mit Ihrer ersten Aufgabe",
 			"pendingNote": "Diese Liste entsteht mit Ihrer ersten Aufgabe. Bis dahin hat sie keine Adresse, keinen Link und keinen QR-Code zum Weitergeben.",
 			"opening": "Ihre Liste wird geöffnet …",
+			"searching": "Ihre Listen werden gesucht …",
 			"openFailed": "Ihre eigene Liste ließ sich nicht öffnen, Sie sind in der geteilten: {reason}"
 		},
 		"create": {
