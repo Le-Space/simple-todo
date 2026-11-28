@@ -2,7 +2,7 @@ import { writable, derived, get } from 'svelte/store';
 import { OrbitDBAccessController } from '@orbitdb/core';
 import { peerIdStore } from './p2p-stores.js';
 import { rememberList, forgetList, listRegistryStore, openListRegistry } from './list-registry.js';
-import { relayHttpStatusStore } from '@simple-todo/net/relay-status.js';
+import { waitForRelayOrigin } from '@simple-todo/net/relay-status.js';
 
 /**
  * @typedef {{
@@ -110,6 +110,9 @@ let todoEntriesReceivedDuringLoad = [];
 // unlimited history can monopolize IndexedDB/IPFS long enough to delay live sync.
 const INITIAL_TODO_LIMIT = 250;
 const RELAY_PROOF_ATTEMPTS = 3;
+// An attempt that finds no relay waits for one as long as an attempt that has
+// one may wait for its answer (the request timeout below), and still counts.
+const RELAY_ORIGIN_WAIT_MS = 30_000;
 /**
  * @param {TodoDatabase | null | undefined} todoDB
  * @returns {string}
@@ -485,7 +488,7 @@ export async function addTodo(text, assignee = null) {
 }
 
 /** @param {string} todoKey @param {string} entryHash @param {string} dbAddress */
-function scheduleRelayReplicationProof(todoKey, entryHash, dbAddress) {
+export function scheduleRelayReplicationProof(todoKey, entryHash, dbAddress) {
 	if (relayProofsInFlight.has(todoKey)) return;
 	if (get(todoReplicationStatusStore)[todoKey] === 'pinned') return;
 
@@ -504,15 +507,13 @@ function scheduleRelayReplicationProof(todoKey, entryHash, dbAddress) {
  * @param {string} dbAddress
  */
 async function verifyRelayReplication(todoKey, entryHash, dbAddress) {
-	const { origin } = get(relayHttpStatusStore);
-	if (!origin || !entryHash || !dbAddress) {
+	// Only these two are final: no later event supplies a hash or an address
+	// the caller never had. A relay that is not connected yet is different, and
+	// waited for in the loop below (#174).
+	if (!entryHash || !dbAddress) {
 		console.warn('Relay replication proof skipped:', {
 			todoKey,
-			reason: !origin
-				? 'no connected relay HTTP origin'
-				: !entryHash
-					? 'missing OrbitDB entry hash'
-					: 'missing OrbitDB database address'
+			reason: !entryHash ? 'missing OrbitDB entry hash' : 'missing OrbitDB database address'
 		});
 		todoReplicationStatusStore.update((statuses) => ({
 			...statuses,
@@ -523,6 +524,18 @@ async function verifyRelayReplication(todoKey, entryHash, dbAddress) {
 
 	try {
 		for (let attempt = 1; attempt <= RELAY_PROOF_ATTEMPTS; attempt++) {
+			// Read every attempt, not once up front: a todo written in the first
+			// seconds, before the relay connects, used to go "unavailable" here
+			// for good, and nothing asked again once the relay was there.
+			const origin = await waitForRelayOrigin(RELAY_ORIGIN_WAIT_MS);
+			if (!origin) {
+				console.warn('Relay replication proof attempt without a relay:', {
+					todoKey,
+					attempt,
+					reason: 'no connected relay HTTP origin'
+				});
+				continue;
+			}
 			const proof = await requestRelayReplicationProof(origin, dbAddress, todoKey, attempt);
 			const replicated = proof?.ok === true && proof?.lastRecord?.hash === entryHash;
 			if (replicated) {

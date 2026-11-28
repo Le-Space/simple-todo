@@ -21,7 +21,7 @@ import { foldCancellations, isInvoiceKey } from './invoice/records.js';
 import { isInvoiceSettingsKey } from './invoice/settings.js';
 import { isCustomerKey } from './invoice/customers.js';
 import { customersStore, invoicesStore, invoiceSettingsStore } from './invoice/store.js';
-import { relayHttpStatusStore } from '@simple-todo/net/relay-status.js';
+import { waitForRelayOrigin } from '@simple-todo/net/relay-status.js';
 import { createLogStorages } from '@simple-todo/todo/storage-mode.js';
 import { generateSpanishMnemonic } from '@simple-todo/todo/spanish-mnemonic.js';
 
@@ -146,6 +146,9 @@ let todoEntriesReceivedDuringLoad = [];
 // unlimited history can monopolize IndexedDB/IPFS long enough to delay live sync.
 const INITIAL_TODO_LIMIT = 250;
 const RELAY_PROOF_ATTEMPTS = 3;
+// An attempt that finds no relay waits for one as long as an attempt that has
+// one may wait for its answer (the request timeout below), and still counts.
+const RELAY_ORIGIN_WAIT_MS = 30_000;
 /**
  * @param {TodoDatabase | null | undefined} todoDB
  * @returns {string}
@@ -254,42 +257,6 @@ export async function initializeDatabase(orbitdb, todoDB, meta = {}) {
 }
 
 /**
- * The relay's HTTP origin, once there is one.
- *
- * A list is made seconds after the app starts, and the origin is not known
- * then: `P2PStatusNav` writes it only after libp2p has a connection to the
- * relay, which in a measured local run happened at 2.4 s — while the list was
- * created at 1.1 s. So the first version of this handoff read an empty origin
- * and returned without telling anybody, every single time. The call was right;
- * its timing was not.
- *
- * Waits rather than gives up, and only for as long as somebody might still
- * share the list in this session. A relay that never arrives costs nothing but
- * this promise.
- *
- * @param {number} [limitMs]
- * @returns {Promise<string>} the origin, or '' when none appeared in time
- */
-function waitForRelayOrigin(limitMs = 30_000) {
-	const { origin } = get(relayHttpStatusStore);
-	if (origin) return Promise.resolve(origin);
-	return new Promise((resolve) => {
-		const stop = setTimeout(() => {
-			unsubscribe();
-			resolve('');
-		}, limitMs);
-		const unsubscribe = relayHttpStatusStore.subscribe((status) => {
-			if (!status?.origin) return;
-			clearTimeout(stop);
-			// `subscribe` calls back before it returns, so `unsubscribe` may not
-			// exist yet; the microtask is what makes both paths the same.
-			queueMicrotask(() => unsubscribe());
-			resolve(status.origin);
-		});
-	});
-}
-
-/**
  * Hand a list to the relay, so somebody else can find it.
  *
  * Opening a list somebody sent you fetches its manifest over bitswap, from a
@@ -308,6 +275,12 @@ function waitForRelayOrigin(limitMs = 30_000) {
  * Best effort and never awaited by its caller: a relay that is away must not
  * hold up the list somebody just made. Without it the list still works, it is
  * only harder for others to open.
+ *
+ * It waits for the relay's origin, because a list is made before the relay is
+ * connected (1.1 s against 2.4 s, measured): the first version of this handoff
+ * read an empty origin and returned without telling anybody, every single
+ * time. It waits only for as long as somebody might still share the list in
+ * this session; a relay that never arrives costs nothing but the promise.
  *
  * @param {string} address
  */
@@ -808,7 +781,7 @@ export async function addTodo(text, assignee = null, delegation = null) {
 }
 
 /** @param {string} todoKey @param {string} entryHash @param {string} dbAddress */
-function scheduleRelayReplicationProof(todoKey, entryHash, dbAddress) {
+export function scheduleRelayReplicationProof(todoKey, entryHash, dbAddress) {
 	if (relayProofsInFlight.has(todoKey)) return;
 	if (get(todoReplicationStatusStore)[todoKey] === 'pinned') return;
 
@@ -827,15 +800,13 @@ function scheduleRelayReplicationProof(todoKey, entryHash, dbAddress) {
  * @param {string} dbAddress
  */
 async function verifyRelayReplication(todoKey, entryHash, dbAddress) {
-	const { origin } = get(relayHttpStatusStore);
-	if (!origin || !entryHash || !dbAddress) {
+	// Only these two are final: no later event supplies a hash or an address
+	// the caller never had. A relay that is not connected yet is different, and
+	// waited for in the loop below (#174).
+	if (!entryHash || !dbAddress) {
 		console.warn('Relay replication proof skipped:', {
 			todoKey,
-			reason: !origin
-				? 'no connected relay HTTP origin'
-				: !entryHash
-					? 'missing OrbitDB entry hash'
-					: 'missing OrbitDB database address'
+			reason: !entryHash ? 'missing OrbitDB entry hash' : 'missing OrbitDB database address'
 		});
 		todoReplicationStatusStore.update((statuses) => ({
 			...statuses,
@@ -846,6 +817,18 @@ async function verifyRelayReplication(todoKey, entryHash, dbAddress) {
 
 	try {
 		for (let attempt = 1; attempt <= RELAY_PROOF_ATTEMPTS; attempt++) {
+			// Read every attempt, not once up front: a todo written in the first
+			// seconds, before the relay connects, used to go "unavailable" here
+			// for good, and nothing asked again once the relay was there.
+			const origin = await waitForRelayOrigin(RELAY_ORIGIN_WAIT_MS);
+			if (!origin) {
+				console.warn('Relay replication proof attempt without a relay:', {
+					todoKey,
+					attempt,
+					reason: 'no connected relay HTTP origin'
+				});
+				continue;
+			}
 			const proof = await requestRelayReplicationProof(origin, dbAddress, todoKey, attempt);
 			const replicated = proof?.ok === true && proof?.lastRecord?.hash === entryHash;
 			if (replicated) {
