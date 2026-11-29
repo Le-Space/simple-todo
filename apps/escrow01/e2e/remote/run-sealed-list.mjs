@@ -10,6 +10,9 @@
  * With `local`, browser B is a second Chromium on this machine, reached through
  * `chromium.connect` as the VM's is, so the virtual authenticator crosses the
  * same protocol. That run rents nothing.
+ *
+ * WebRTC is off in both browsers unless REMOTE_WEBRTC=on: the scenario is to
+ * show the circuit, and with WebRTC on the browsers connect directly.
  */
 import { appendFile } from 'node:fs/promises';
 import { githubRunLinks, openBrowserPair } from '@simple-todo/e2e-kit/remote/providers.mjs';
@@ -19,6 +22,7 @@ import { runSealedListScenario } from './sealed-list-scenario.mjs';
 const appUrl = process.env.REMOTE_APP_URL || 'https://escrow01.le-space.de';
 const provider = process.env.REMOTE_PROVIDER || 'aleph';
 const outputDir = process.env.REMOTE_OUTPUT_DIR || 'test-results/remote-sealed-list';
+const webrtc = process.env.REMOTE_WEBRTC === 'on';
 
 const { browserA, browserB, remoteEvidence } = await openBrowserPair(provider, {
 	connectLocal: true
@@ -32,7 +36,8 @@ try {
 		appUrl,
 		outputDir,
 		remoteProvider: provider,
-		remoteEvidence
+		remoteEvidence,
+		webrtc
 	});
 	result.evidence.githubRunUrl = runUrl;
 	result.evidence.githubArtifactsUrl = artifactsUrl;
@@ -86,8 +91,22 @@ function passedSummary(result) {
 		`| Write access reaches Bob's browser | ${r.writeAccessAToBMs} ms (keys "later" note: ${yesNo(s.keysLaterNote)}) |\n` +
 		`| Bob writes as a writer; Alice reads it | ${r.writerBToAMs} ms (list key there before the write: ${yesNo(s.bobHeldListKeyBeforeWrite)}) |\n` +
 		`| Bob reads Alice's own todo after the grant | ${s.bobReadsAliceOwnAfterGrantMs} ms |\n\n` +
-		`**Path between A and B** (by \`limited\`): after Bob opened the list ${pathLine(result.path.afterOpen)}; ` +
-		`at the end ${pathLine(result.path.end)}\n\n` +
+		`**Path between A and B**, by \`limited\`, each browser's own view. ` +
+		(webrtc
+			? `WebRTC on: a direct connection is allowed.\n\n`
+			: `WebRTC off in both browsers (the app's setting), so no direct connection: ` +
+				`what crossed went over a relay's circuit or came from the relay.\n\n`) +
+		`| Moment | Alice → Bob | Bob → Alice |\n| --- | --- | --- |\n` +
+		[
+			['Bob opened the list', 'afterOpen'],
+			['Bob reads his todo', 'bobReadsHisTodo'],
+			['Alice reads his rename', 'aliceReadsRename'],
+			["Alice reads Bob's todo", 'aliceReadsBobsTodo'],
+			['End', 'end']
+		]
+			.map(([label, key]) => `| ${label} | ${result.path[key].aToB} | ${result.path[key].bToA} |\n`)
+			.join('') +
+		`\n` +
 		(runUrl ? `- [GitHub workflow run](${runUrl})\n` : '') +
 		(artifactsUrl ? `- [Screenshots and result JSON](${artifactsUrl})\n` : '') +
 		(provider === 'aleph'

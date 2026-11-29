@@ -6,6 +6,7 @@ import {
 	waitForRelayRound
 } from '@simple-todo/e2e-kit/remote/agent.mjs';
 import { addVirtualAuthenticator } from '@simple-todo/e2e-kit/webauthn.mjs';
+import { WEBRTC_ENABLED_STORAGE_KEY } from '@simple-todo/net/webrtc-settings.js';
 import { joinSharedList } from '../join-list.mjs';
 import { openSection } from '../sections.mjs';
 import { pinTechnicalView } from '../technical-view.mjs';
@@ -47,14 +48,25 @@ export class TodoBrowserAgent {
 	 * none: a virtual one with PRF goes in first, through a CDP session. Over
 	 * `chromium.connect` too, which is how browser B is reached.
 	 *
-	 * @param {{ passkey?: string }} [options]
+	 * `webrtc: false` switches WebRTC off through the app's own setting, before
+	 * the app reads it at its start (as e2e/replication-without-webrtc.spec.js
+	 * does): no direct connection to another browser, so whatever crosses goes
+	 * over a relay's circuit or comes from the relay.
+	 *
+	 * @param {{ passkey?: string, webrtc?: boolean }} [options]
 	 */
-	async start({ passkey } = {}) {
+	async start({ passkey, webrtc = true } = {}) {
 		this.context = await this.browser.newContext();
 		// Not cosmetic: the relay select and the manual connect form sit in the
 		// network details, and the build stamp `diagnostics()` records is in the
 		// network tab's app card. The simple view renders neither.
 		await pinTechnicalView(this.context);
+		if (!webrtc) {
+			await this.context.addInitScript(
+				(key) => localStorage.setItem(key, 'false'),
+				WEBRTC_ENABLED_STORAGE_KEY
+			);
+		}
 		this.page = await this.context.newPage();
 		this.page.on('console', (message) => {
 			const text = message.text();
@@ -101,10 +113,13 @@ export class TodoBrowserAgent {
 			// The chapter's specs were moved onto `consent.mjs` when the dialog
 			// moved; this file was not, because it is not a `*.spec.js` and the sweep
 			// went by that name. Same mistake as #302 on `main`, one directory over.
-			await passConsent(
-				this.page,
-				passkey === undefined ? {} : { identity: 'create', label: passkey }
-			);
+			await passConsent(this.page, {
+				...(passkey === undefined ? {} : { identity: 'create', label: passkey }),
+				// The setting is read from the device only where the start keeps
+				// things; in memory mode it lives in the tab and the seeded value is
+				// never seen (#9).
+				...(webrtc ? {} : { persistent: true })
+			});
 			if (passkey === undefined) break;
 			const failed = await this.answerPasskeySteps();
 			if (!failed) break;

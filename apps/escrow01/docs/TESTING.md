@@ -153,8 +153,17 @@ escrow01 runs two scenarios there, one after the other, on the same VM:
   renames his todo, and Alice reads the new name. Alice then gives Bob write
   access. Bob writes a todo as soon as his browser knows he may, and Alice reads
   it. After that, Bob reads Alice's own todo as well. The summary and
-  `result.json` record each step's time and what connects the two browsers,
-  told by `limited`: a circuit or a direct connection.
+  `result.json` record each step's time. They also record what connects the
+  two browsers at each step that crosses between them, told by `limited`: a
+  circuit or a direct connection.
+
+WebRTC is off in both browsers in the sealed scenario, through the app's own
+setting (`simpleTodo.webrtcEnabled`, as in `replication-without-webrtc.spec.js`).
+With WebRTC on, the two browsers had a direct connection by the end of every
+remote run of the open list, and a pass then says nothing about the circuit.
+With it off, what crosses goes over a relay's circuit or comes from the relay.
+The scenario checks that neither browser listens on WebRTC, and it fails at a
+step that finds a direct connection. `REMOTE_WEBRTC=on` allows it.
 
 The live site is not an E2E build. It has `__simpleTodoDiagnostics` but not
 `__simpleTodoE2E`. It also shows the step dialog between two passkey prompts,
