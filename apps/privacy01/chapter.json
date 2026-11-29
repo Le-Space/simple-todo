@@ -28,7 +28,8 @@
 			"e2e/phone-layout.spec.js"
 		],
 		"lint": true,
-		"check": true
+		"check": true,
+		"remoteReplication": true
 	},
 	"title": "Entries are sealed; holding the address is not reading it",
 	"label": "Privacy-Todo"

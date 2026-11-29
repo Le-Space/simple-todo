@@ -49,6 +49,7 @@
 			"e2e/passkey-identity.spec.js"
 		],
 		"lint": true,
-		"check": true
+		"check": true,
+		"remoteReplication": true
 	}
 }

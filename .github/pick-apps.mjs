@@ -24,6 +24,12 @@
  * candidates to the chapters that asked for the run in their own
  * `chapter.json`, beside the `lint`, `check` and `readme` gates, because a run
  * somebody pays for is opt-in rather than something a new chapter inherits.
+ *
+ * After a deploy (`PICK_MODE=after-deploy`): the chapters a Deploy run put
+ * live, from `APPS_DEPLOYED`, narrowed by `PICK_REQUIRE_FLAG` — never widened.
+ * The remote replication runs against the live domain, so a chapter whose
+ * domain was not linked has nothing new to check, and a deploy that linked
+ * none starts nothing rather than every chapter that opted in.
  */
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
@@ -95,12 +101,22 @@ export function pickApps({ changed, all, mode = 'test' }) {
 	return { apps, mayAffect: sharedChanged ? all.filter((a) => !built.has(a)) : [] };
 }
 
+/**
+ * @param {{ deployed: string[], eligible: string[] }} input
+ * @returns {string[]} the eligible chapters among those deployed, in `eligible` order
+ */
+export function pickAfterDeploy({ deployed, eligible }) {
+	return eligible.filter((a) => deployed.includes(a));
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 	const all = readdirSync('apps', { withFileTypes: true })
 		.filter((e) => e.isDirectory())
 		.map((e) => e.name)
 		.sort();
-	const mode = ['deploy', 'relay'].includes(process.env.PICK_MODE) ? process.env.PICK_MODE : 'test';
+	const mode = ['deploy', 'relay', 'after-deploy'].includes(process.env.PICK_MODE)
+		? process.env.PICK_MODE
+		: 'test';
 
 	// A chapter opts into a run that costs something. Without a flag asked for,
 	// every chapter is a candidate, which is what testing and deploying want.
@@ -112,6 +128,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 		: all;
 
 	const { apps, mayAffect } = (() => {
+		if (mode === 'after-deploy') {
+			const deployed = (process.env.APPS_DEPLOYED ?? '').split(/\s+/).filter(Boolean);
+			return { apps: pickAfterDeploy({ deployed, eligible }), mayAffect: [] };
+		}
+
 		// An explicitly named chapter wins over the flag: that is how the one
 		// variant nobody opted in for gets checked when somebody wants it.
 		const asked = (process.env.APPS_INPUT ?? '').trim();

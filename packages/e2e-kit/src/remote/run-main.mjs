@@ -1,11 +1,24 @@
 import { writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { PLAYWRIGHT_RUNNER_VERSION } from '@le-space/playwright';
 import { createAlephBrowser, createLocalBrowser } from './providers.mjs';
 import { runMainRemoteScenario } from './main-scenario.mjs';
+import { TodoBrowserAgent, remoteProgress } from './agent.mjs';
 
 const appUrl = process.env.REMOTE_APP_URL || 'https://simple-todo.le-space.de';
 const provider = process.env.REMOTE_PROVIDER || 'aleph';
 const outputDir = process.env.REMOTE_OUTPUT_DIR || 'test-results/remote-main';
+// `default` for a chapter whose consent dialog has no field for three Spanish
+// words (main); see runMainRemoteScenario.
+const sharedList = process.env.REMOTE_SHARED_LIST === 'default' ? 'default' : 'mnemonic';
+// A chapter whose page the kit's agent cannot drive names its own, relative to
+// the chapter: escrow01 keeps the todos and the network in sections and joins a
+// shared list in its lists tab (#128), not in the start dialog.
+const Agent = process.env.REMOTE_AGENT
+	? (await import(pathToFileURL(resolve(process.env.REMOTE_AGENT)).href)).TodoBrowserAgent
+	: TodoBrowserAgent;
+remoteProgress(`agent: ${process.env.REMOTE_AGENT || 'the kit’s'}, shared list: ${sharedList}`);
 
 const browserA = await createLocalBrowser();
 let browserB;
@@ -44,7 +57,9 @@ try {
 		appUrl,
 		outputDir,
 		remoteProvider: provider,
-		remoteEvidence
+		remoteEvidence,
+		sharedList,
+		Agent
 	});
 	const githubRunUrl = process.env.GITHUB_RUN_ID
 		? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
@@ -60,7 +75,9 @@ try {
 				`**Result:** ✅ passed\n\n` +
 				`| Evidence | Agent A | Agent B |\n| --- | --- | --- |\n` +
 				`| Provider | GitHub/local Playwright | ${provider} |\n` +
-				`| Shared mnemonic | \`${result.sharedMnemonic}\` | \`${result.sharedMnemonic}\` |\n` +
+				(result.sharedMnemonic
+					? `| Shared mnemonic | \`${result.sharedMnemonic}\` | \`${result.sharedMnemonic}\` |\n`
+					: `| Shared list | the chapter's default list | the chapter's default list |\n`) +
 				`| Peer ID | \`${result.agents.a.peerId}\` | \`${result.agents.b.peerId}\` |\n` +
 				`| OrbitDB address | \`${result.agents.a.databaseAddress}\` | \`${result.agents.b.databaseAddress}\` |\n` +
 				`| A → B replication | ${result.replication.aToBMs} ms | observed |\n` +
