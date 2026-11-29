@@ -55,6 +55,8 @@ jobs:
         run: node --test .github/pick-apps.test.mjs
       - name: When the Zama watch tells the issue, and what it says
         run: node --test .github/zama-watch.test.mjs
+      - name: What the browser-spec summary names
+        run: node --test .github/playwright-summary.test.mjs
       - name: Every chapter's tab says which chapter it is
         run: node .github/check-chapter-titles.mjs
 
@@ -117,8 +119,19 @@ jobs:
         run: node scripts/sync-chapter-readme.mjs --check
       - name: Unit tests
         run: pnpm run test:unit
+      # dot is what Playwright prints on CI anyway; json is for the summary below.
+      # A test that only passes on its retry fails this step (failOnFlakyTests
+      # in every chapter's config), so green means every test passed first time.
       - name: Browser specs
-        run: pnpm exec playwright test $(node -e "console.log(require('./chapter.json').ci.specs.join(' '))") --project=chromium
+        id: specs
+        run: |
+          PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/playwright-results.json" \
+            pnpm exec playwright test $(node -e "console.log(require('./chapter.json').ci.specs.join(' '))") --project=chromium --reporter=dot,json
+      # Which test failed, needed its retry, or never ran (test.fixme,
+      # test.skip): the counts alone did not say, and a green run hid all three.
+      - name: Which tests failed, wobbled or did not run
+        if: always() && steps.specs.outcome != 'skipped'
+        run: node ../../.github/playwright-summary.mjs playwright-results.json ${{ matrix.app }}
 
       # What the page looked like when it failed. Without this a flake on a
       # runner can only be guessed at from a locator name.
