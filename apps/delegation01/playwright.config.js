@@ -12,10 +12,13 @@ export default defineConfig({
 	// One retry in CI, none here. `private-list-visibility:84` and its relatives
 	// wait for a list opened by address to become the active one, and on a CI
 	// runner that occasionally takes longer than the poll allows — six local runs
-	// with one worker passed, the same job failed roughly every second time. A
-	// retried test is reported as "flaky", so this makes the wobble visible
-	// instead of turning every pull request red while the cause is being found.
+	// with one worker passed, the same job failed roughly every second time.
+	// The retry stays: whether a test passes on its second try tells a wobble
+	// from a plain failure, and the log says which ("flaky" or "failed"). But a
+	// test that needed it still fails the run, so green means every test passed
+	// on its first try.
 	retries: process.env.CI ? 1 : 0,
+	failOnFlakyTests: !!process.env.CI,
 	// One worker, deliberately. Every spec in a chapter drives two browsers that
 	// have to find each other through the one relay this suite starts, and eight
 	// of them at once do not: measured on acl01, the suite failed 2 of 4 runs on

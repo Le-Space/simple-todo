@@ -3,6 +3,7 @@ build/
 .svelte-kit/
 test-results/
 playwright-report/
+playwright-results.json
 apps/*/e2e/relay-info.json
 apps/*/e2e/relay.log
 apps/*/relay/
