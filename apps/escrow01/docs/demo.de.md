@@ -152,7 +152,7 @@ Einschränkungen des Kontos stehen in [security.de.md](security.de.md#passkey-wa
 gibt es nur in einer privaten Liste. (Eine Liste mit eigenem Namen, etwa „Prüfbericht Q3“, entsteht
 über „Private Liste anlegen“ im Tab „Listen“.) Sie schreibt die Aufgabe „Datenschutz-Audit der Kontoeröffnung“ in die Zeile, klappt
 mit „An eine andere DID delegieren“ die weiteren Felder auf und delegiert die Aufgabe an Bobs DID (in
-Bobs Profil im Tab „Konto“ kopiert). Sie setzt optional eine Frist und trägt als Budget 500,00 cUSDT
+Bobs Profil im Tab „Konto“ kopiert). Sie setzt optional eine Frist und trägt als Budget 500,00 Test-cUSDT
 ein. Unter dem Budget-Feld steht der Hinweis zur Verschlüsselung, mit der Attrappe darunter, dass die
 Vorführung ohne Chain läuft. Nach dem Anlegen klappt das Formular wieder zu, und die Aufgabe steht
 darunter; erst diese erste Aufgabe legt die Liste an. Im Sepolia-Modus muss Bobs Konto schon eingerichtet sein (Adresse in seinem Tab „Konto“);
@@ -226,7 +226,7 @@ Beispiel aus dem Smoke-Test: Freigabe in Block 11717348, 412.902 Gas
 
 **Zeigen.** Bob erhält eine Meldung über die Auszahlung, und im Tab „Konto“ zeigt die Karte
 „Vertrauliches Guthaben“ den neuen Stand. Im Sepolia-Modus steht die Karte dort, sobald das Konto
-eingerichtet ist, bei Bob zunächst mit 0,00 cUSDT; die Meldung nennt den Betrag, am 2026-09-17 zeigte
+eingerichtet ist, bei Bob zunächst mit 0,00 Test-cUSDT; die Meldung nennt den Betrag, am 2026-09-17 zeigte
 die Karte danach 5,00 cUSDT. Mit der Attrappe erscheint die Karte erst nach einer Auszahlung, die
 Meldung lautet „Budget von … ausgezahlt“ ohne Betrag, und die Karte meldet, dass dieser Browser das
 Guthaben nicht lesen kann.
@@ -293,7 +293,7 @@ Handle, Nutzeradresse und Transport-Schlüssel.
 
 **Zeigen.** Mit der Attrappe (im Sepolia-Modus siehe unten):
 
-- **Zu wenig Guthaben.** Die Attrappe schreibt jedem Konto bei der ersten Sperre 1.000,00 cUSDT gut.
+- **Zu wenig Guthaben.** Die Attrappe schreibt jedem Konto bei der ersten Sperre 1.000,00 Test-cUSDT gut.
   Nach 500,00 aus Szene 2 ein Budget über 600,00 sperren: „Budget nicht gedeckt. Ihr vertrauliches
   Guthaben reichte nicht. Die Sperre ging trotzdem durch: Die Gebühr ist bezahlt, und überwiesen wurde
   eine verschlüsselte 0.“ Die Zeile der Aufgabe zeigt dazu „ungedeckt“.

@@ -26,7 +26,7 @@ export const TOKEN_ADDRESS = /** @type {`0x${string}`} */ (
 export const UNDERLYING_ADDRESS = /** @type {`0x${string}`} */ (
 	'0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0'
 );
-export const TOKEN_SYMBOL = 'cUSDT';
+export const TOKEN_SYMBOL = 'Test-cUSDT';
 export const TOKEN_DECIMALS = 6;
 
 /** What a new account gets from the test token's public mint: 1,000.00. */

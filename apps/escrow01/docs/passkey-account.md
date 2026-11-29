@@ -474,7 +474,7 @@ on its own.
 Alice enters 5.00. Her browser encrypts the number before it goes anywhere and attaches a proof that it
 knows what it encrypted. Zama's coprocessors check the proof and confirm the encrypted input for
 exactly this escrow and exactly Alice's account. Then Alice confirms once with her passkey, and her
-account runs in one step: the first time, fetch 1,000.00 test cUSDT; let the escrow take money for an
+account runs in one step: the first time, fetch 1,000.00 Test-cUSDT; let the escrow take money for an
 hour; lock the budget. Ethereum computes only with references to encrypted values; the actual
 encrypted arithmetic is done by Zama's coprocessors. Finally Alice's browser reads the locked amount
 back. If 0 arrived, the balance was too small, and the app says so.
@@ -627,7 +627,7 @@ sequenceDiagram
   rect rgba(21, 101, 192, 0.12)
     Note over SDK: 🔓 DECRYPT in the browser (TKMS WASM)<br/>check signatures, open the shares with the<br/>private ML-KEM key, reconstruct the number
   end
-  SDK-->>App: 5000000 (5.00 cUSDT), in this browser only
+  SDK-->>App: 5000000 (5.00 Test-cUSDT), in this browser only
 ```
 
 1. **The handle** comes from an `eth_call`: `escrowOf` for a locked amount, `confidentialBalanceOf` for

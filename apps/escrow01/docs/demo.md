@@ -152,7 +152,7 @@ only in a private list. (A list with a name of its own, say "Prüfbericht Q3", c
 Liste anlegen" ("Create a private list") in the "Listen" ("Lists") tab.) She types the todo "Datenschutz-Audit der Kontoeröffnung" into the line,
 unfolds the other fields with "An eine andere DID delegieren" ("Delegate this todo to another DID")
 and delegates it to Bob's DID (copied in Bob's profile, "Konto" tab). She optionally sets a deadline
-and enters a budget of 500,00 cUSDT. Below the budget field is the note about encryption, and with the
+and enters a budget of 500,00 Test-cUSDT. Below the budget field is the note about encryption, and with the
 fake under it the notice that the demo runs without a chain. Once the todo is added, the form folds up
 again and the todo is below it; this first todo is what creates the list. In Sepolia mode Bob's account must be set up already (an address in his
 "Konto" tab); otherwise the app reports that the delegate has no account for budgets yet.
@@ -173,7 +173,7 @@ to "gesperrt" ("locked"), in Sepolia mode after about a minute.
 but not how much."
 
 **For experts.** In Sepolia mode this is one user operation from Alice's Calibur account with one
-passkey step: on the first lock, mint, approve and wrap 1,000.00 test cUSDT, then
+passkey step: on the first lock, mint, approve and wrap 1,000.00 Test-cUSDT, then
 `setOperator(escrow, expiry)` on the token and `lock(todoRef, beneficiary, handle, inputProof,
 deadline)` on the escrow; Openfort pays the gas. The escrow checks the input proof itself, the token
 pulls the amount encrypted, and the escrow gives Alice, Bob and the auditor a persistent ACL permission
@@ -224,7 +224,7 @@ In Sepolia mode the release is a user operation from Alice's account; on 2026-09
 
 **Show.** Bob gets a notification about the payout, and in the "Konto" tab the card "Vertrauliches
 Guthaben" ("Confidential balance") shows the new balance. In Sepolia mode the card is there as soon as
-the account is set up, for Bob at 0,00 cUSDT at first; the notification names the amount, and on
+the account is set up, for Bob at 0,00 Test-cUSDT at first; the notification names the amount, and on
 2026-09-17 the card then showed 5,00 cUSDT. With the fake the card appears only after a payout, the
 notification reads "Budget von … ausgezahlt" ("Budget from … paid out") without an amount, and the card
 says that this browser cannot read the balance.
@@ -287,7 +287,7 @@ and name the handle, the user address and the transport key there.
 
 **Show.** With the fake (for Sepolia mode see below):
 
-- **Balance too low.** The fake credits every account 1.000,00 cUSDT at its first lock. After the
+- **Balance too low.** The fake credits every account 1.000,00 Test-cUSDT at its first lock. After the
   500,00 from scene 2, lock a budget of 600,00: "Budget nicht gedeckt. Ihr vertrauliches Guthaben
   reichte nicht. Die Sperre ging trotzdem durch: Die Gebühr ist bezahlt, und überwiesen wurde eine
   verschlüsselte 0." ("Budget not funded. Your confidential balance was not enough. The lock still

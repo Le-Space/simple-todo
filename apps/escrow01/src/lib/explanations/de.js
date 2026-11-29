@@ -247,7 +247,7 @@ export default {
 			{
 				heading: 'Was trotzdem sichtbar wird',
 				points: [
-					'Das Verpacken von USDT in cUSDT und das Entpacken sind öffentlich, mit Betrag: Das Verpacken im Smoke-Test zeigt 1,0 in der Calldata, als ERC-20-Transfer, in `TrivialEncrypt` und in `Wrap`.',
+					'Das Verpacken von USDT in Test-cUSDT und das Entpacken sind öffentlich, mit Betrag: Das Verpacken im Smoke-Test zeigt 1,0 in der Calldata, als ERC-20-Transfer, in `TrivialEncrypt` und in `Wrap`.',
 					'Ein Verpacken von X kurz vor einer Sperre durch dieselbe Adresse legt einen gesperrten Betrag von höchstens X nahe.',
 					'In der App verpackt die erste Sperre 1.000,00 in derselben UserOperation: Öffentlich erkennbar ist damit, dass der gesperrte Betrag höchstens 1.000,00 ist.'
 				],
@@ -425,7 +425,7 @@ export default {
 				heading: 'Was sie nachbildet',
 				points: [
 					'Eine Sperre von zu niedrigem Guthaben geht als Transfer von 0 durch und wirft `insufficient-balance`, wie es die Schnittstelle des Budget-Service festlegt.',
-					'Jedes Konto bekommt bei seiner ersten Sperre 1.000,00 cUSDT gutgeschrieben.',
+					'Jedes Konto bekommt bei seiner ersten Sperre 1.000,00 Test-cUSDT gutgeschrieben.',
 					'Die Prüfansicht antwortet jeder Identität und zeigt nur die Vorgänge dieses Tabs.',
 					'Hebel in der Konsole: `simpleTodoBudgetDemo.expireReadKey()` und `simpleTodoBudgetDemo.seedExamples()`.'
 				],

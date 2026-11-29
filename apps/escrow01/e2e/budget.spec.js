@@ -70,7 +70,7 @@ test('a todo is created with a budget, and the budget is released', async ({ pag
 	await expect(chip).toBeVisible({ timeout });
 	await expect(chip).toHaveAttribute('data-status', 'funded', { timeout });
 	await expect(chip).toContainText(/500[.,]00/);
-	await expect(chip).toContainText('cUSDT');
+	await expect(chip).toContainText('Test-cUSDT');
 
 	// Releasing is not a button that simply sits there: the escrow pays for work
 	// done, so the todo has to be ticked first. In the demo Bob ticks it and

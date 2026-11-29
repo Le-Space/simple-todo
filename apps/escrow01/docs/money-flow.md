@@ -1,6 +1,6 @@
 # Where the money comes from
 
-This page follows a single amount through the `escrow01` chapter: the 500.00 cUSDT Alice locks for a
+This page follows a single amount through the `escrow01` chapter: the 500.00 Test-cUSDT Alice locks for a
 delegated todo and releases to Bob. It answers the three questions a demo always raises. Where does
 the money come from? Whose token contracts are these? And why does Etherscan show nothing on the
 account page?
@@ -117,7 +117,7 @@ the same amount back confidentially.
 | `cUSDTMock` (ERC-7984, confidential) | `0x4E7B06D78965594eB5EF5414c357ca21E1554491` | Zama         | A `ConfidentialWrapper` over `USDTMock`, rate 1, 6 decimals. Balances and transfers are encrypted. |
 | `ConfidentialTodoEscrow`             | `0x6Ee3Fa9d3aEdaAD189F5DeA9d859605c9D743429` | this chapter | Holds the locked budget, knows the deadline, the beneficiary and the auditor.                      |
 
-So nothing is "minted as cUSDT". What is minted is the open `USDTMock`; the confidential cUSDT only
+So nothing is "minted as Test-cUSDT". What is minted is the open `USDTMock`; the confidential Test-cUSDT only
 comes into being through `wrap` in Zama's wrapper. Which token the escrow uses is fixed at deployment
 (`ESCROW_TOKEN` in `contracts/.env`, otherwise Zama's cUSDTMock) and immutable afterwards; the only
 requirement is that it declares ERC-7984 through ERC-165
@@ -196,14 +196,14 @@ Bob's account `0x0f741fE3…60c5`:
 | Alice locks 500.00      | [`0xf37bda9d…`](https://sepolia.etherscan.io/tx/0xf37bda9d2caf9fe9048a675cc9c29300ee0e1e93265801d96dfc1a156a487d9f) | 11757620 | `mint` of 1,000.00 to Alice's account, `approve`, `wrap`, then `setOperator` and `lock`. 1,164,274 gas, paid by Openfort. |
 | Alice releases          | [`0x8fec7053…`](https://sepolia.etherscan.io/tx/0x8fec7053f23e9f2c857ba4662ebb1d69fb522db575cd062731286a3148a11bb3) | 11757632 | The escrow's `Released` and a `ConfidentialTransfer` to Bob's account, the amount only as a handle.                       |
 
-After that Bob's "Account" tab shows 500.00 cUSDT, decrypted in his browser. An older run, driven by
+After that Bob's "Account" tab shows 500.00 Test-cUSDT, decrypted in his browser. An older run, driven by
 scripts rather than the app, is in [smoke-test.md](smoke-test.md), transaction by transaction.
 
 ## What the app says about it
 
 The "Account" tab says under the address: "Your passkey is this account's admin key." While the
-account holds nothing, a second sentence follows: "It gets money with its first lock: 1,000.00 test
-cUSDT, minted in the same operation." That is the only place in the interface where the starting
+account holds nothing, a second sentence follows: "It gets money with its first lock: 1,000.00
+Test-cUSDT, minted in the same operation." That is the only place in the interface where the starting
 funds appear. Creating a todo with a budget, and locking it, say nothing about them.
 
 The second sentence goes once the balance is above zero (`showFundingHint` in

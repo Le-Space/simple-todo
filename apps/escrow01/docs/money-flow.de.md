@@ -1,6 +1,6 @@
 # Woher das Geld kommt
 
-Diese Seite verfolgt einen einzigen Betrag durch das Kapitel `escrow01`: die 500,00 cUSDT, die Alice
+Diese Seite verfolgt einen einzigen Betrag durch das Kapitel `escrow01`: die 500,00 Test-cUSDT, die Alice
 für eine delegierte Aufgabe sperrt und an Bob freigibt. Sie beantwortet drei Fragen, die in einer
 Vorführung sofort kommen: Woher kommt das Geld überhaupt? Wem gehören die Token-Verträge? Und warum
 zeigt Etherscan auf der Kontoseite nichts an?
@@ -118,7 +118,7 @@ Hülle darum: Man gibt offene Token hinein und bekommt dieselbe Menge vertraulic
 | `cUSDTMock` (ERC-7984, vertraulich) | `0x4E7B06D78965594eB5EF5414c357ca21E1554491` | Zama           | `ConfidentialWrapper` über `USDTMock`, Rate 1, 6 Nachkommastellen. Guthaben und Überweisungen verschlüsselt. |
 | `ConfidentialTodoEscrow`            | `0x6Ee3Fa9d3aEdaAD189F5DeA9d859605c9D743429` | dieses Kapitel | Hält das gesperrte Budget, kennt Frist, Begünstigten und Prüfstelle.                                         |
 
-Es wird also nichts „als cUSDT geprägt“. Geprägt wird das offene `USDTMock`; das vertrauliche cUSDT
+Es wird also nichts „als Test-cUSDT geprägt“. Geprägt wird das offene `USDTMock`; das vertrauliche Test-cUSDT
 entsteht erst durch `wrap` in Zamas Wrapper. Welchen Token die Treuhand nimmt, steht beim
 Bereitstellen fest (`ESCROW_TOKEN` in `contracts/.env`, sonst Zamas cUSDTMock) und ist danach
 unveränderlich; verlangt wird nur, dass er ERC-7984 über ERC-165 meldet
@@ -198,7 +198,7 @@ Die Vorführung vom 2026-09-22 zwischen 13:11 und 13:34 MESZ, mit Alices Konto
 | Alice sperrt 500,00  | [`0xf37bda9d…`](https://sepolia.etherscan.io/tx/0xf37bda9d2caf9fe9048a675cc9c29300ee0e1e93265801d96dfc1a156a487d9f) | 11757620 | `mint` von 1.000,00 an Alices Konto, `approve`, `wrap`, dann `setOperator` und `lock`. 1.164.274 Gas, gezahlt von Openfort. |
 | Alice gibt frei      | [`0x8fec7053…`](https://sepolia.etherscan.io/tx/0x8fec7053f23e9f2c857ba4662ebb1d69fb522db575cd062731286a3148a11bb3) | 11757632 | `Released` der Treuhand und `ConfidentialTransfer` an Bobs Konto, Betrag nur als Handle.                                    |
 
-Danach zeigt Bobs Tab „Konto“ 500,00 cUSDT, in seinem Browser entschlüsselt. Ein zweiter, älterer
+Danach zeigt Bobs Tab „Konto“ 500,00 Test-cUSDT, in seinem Browser entschlüsselt. Ein zweiter, älterer
 Lauf mit Skripten statt App steht Transaktion für Transaktion in
 [smoke-test.de.md](smoke-test.de.md).
 
