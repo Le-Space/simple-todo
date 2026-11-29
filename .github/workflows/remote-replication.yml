@@ -95,6 +95,27 @@ jobs:
           # or with nothing named, every chapter that opted in.
           APPS_INPUT: ${{ inputs.apps }}
 
+      # A run with nothing to replicate skips `replicate` and shows green like
+      # one that replicated: after #193, which deployed nothing, that was taken
+      # for a real run (46232399176). Said at the top of the run's page instead.
+      - name: Say when there is nothing to replicate
+        if: steps.pick.outputs.apps == '[]'
+        env:
+          DEPLOY_RUN_ID: ${{ github.event.workflow_run.id }}
+          LINKED: ${{ steps.linked.outputs.apps }}
+          ASKED: ${{ inputs.apps }}
+        run: |
+          linked="$(echo "$LINKED" | xargs)"
+          if [ -n "$DEPLOY_RUN_ID" ] && [ -z "$linked" ]; then
+            msg="Deploy run ${DEPLOY_RUN_ID} put no chapter live, so nothing was replicated."
+          elif [ -n "$DEPLOY_RUN_ID" ]; then
+            msg="Deploy run ${DEPLOY_RUN_ID} put ${linked} live; none of them sets ci.remoteReplication, so nothing was replicated."
+          else
+            msg="No chapter to run for '${ASKED:-every opted-in chapter}', so nothing was replicated."
+          fi
+          echo "::notice title=Nothing replicated::${msg}"
+          printf '## Nothing replicated\n\n%s\n' "$msg" >> "$GITHUB_STEP_SUMMARY"
+
   replicate:
     needs: discover
     if: needs.discover.outputs.apps != '[]'
@@ -106,6 +127,15 @@ jobs:
       max-parallel: 1
       matrix:
         app: ${{ fromJson(needs.discover.outputs.apps) }}
+    # The checkout goes to repo/, not the workspace root. relay-button's deploy
+    # action sets up its own pnpm (`version: 10.33.0`), and pnpm/action-setup
+    # reads package.json at the workspace root too: there it found ours with
+    # `packageManager: pnpm@9.15.9` and refused both ("Multiple versions of pnpm
+    # specified"), before any VM existed (run 46231261136). With no package.json
+    # at the root it has nothing to compare.
+    defaults:
+      run:
+        working-directory: repo
     env:
       REMOTE_PROVIDER: ${{ inputs.provider || 'aleph' }}
       REQUIRE_PUBLIC_RELAY: 'true'
@@ -125,15 +155,19 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          path: repo
 
       # The version comes from packageManager in the root manifest; naming it
       # here as well makes the action refuse with ERR_PNPM_BAD_PM_VERSION.
       - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: repo/package.json
 
       - uses: actions/setup-node@v6
         with:
           node-version: '24.x'
           cache: pnpm
+          cache-dependency-path: repo/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
 
@@ -142,7 +176,7 @@ jobs:
         run: node .github/read-chapter.mjs apps/${{ matrix.app }}/chapter.json
 
       - name: Install local Chromium
-        working-directory: apps/${{ matrix.app }}
+        working-directory: repo/apps/${{ matrix.app }}
         run: pnpm exec playwright install --with-deps chromium
 
       # Fail in seconds when the pinned RootFS is gone, instead of after a CRN
@@ -203,6 +237,15 @@ jobs:
           verify_reachability: 'false'
           publish_port_forwards: 'true'
           required_ports_json: '[{"port":22,"tcp":true,"udp":false,"purpose":"SSH bootstrap and diagnostics"},{"port":443,"tcp":true,"udp":false,"purpose":"Authenticated Playwright WSS and version endpoint"}]'
+
+      # The deploy action installed its pnpm 10.33.0 where ours was (both use
+      # pnpm/action-setup's default ~/setup-pnpm); the steps below run in this
+      # workspace, so they get its own version back.
+      - name: The workspace's pnpm again
+        if: env.REMOTE_PROVIDER == 'aleph'
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: repo/package.json
 
       - name: Resolve runtime ports
         if: env.REMOTE_PROVIDER == 'aleph'
@@ -287,7 +330,7 @@ jobs:
           echo "NODE_EXTRA_CA_CERTS=${{ steps.runtime.outputs.ca_cert_path }}" >> "$GITHUB_ENV"
 
       - name: Replicate across the two networks
-        working-directory: apps/${{ matrix.app }}
+        working-directory: repo/apps/${{ matrix.app }}
         env:
           REMOTE_APP_URL: https://${{ steps.chapter.outputs.domain }}
         run: pnpm run test:e2e:remote:main
@@ -336,7 +379,7 @@ jobs:
         with:
           name: remote-replication-${{ matrix.app }}-${{ github.run_id }}
           path: |
-            apps/${{ matrix.app }}/test-results/remote-main
+            repo/apps/${{ matrix.app }}/test-results/remote-main
             ${{ runner.temp }}/aleph-guest-logs.txt
           if-no-files-found: warn
           retention-days: 14
