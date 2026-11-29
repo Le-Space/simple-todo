@@ -649,7 +649,7 @@ sequenceDiagram
   rect rgba(21, 101, 192, 0.12)
     Note over SDK: 🔓 ENTSCHLÜSSELN im Browser (TKMS-WASM)<br/>Signaturen prüfen, Anteile mit dem privaten<br/>ML-KEM-Schlüssel öffnen, Zahl rekonstruieren
   end
-  SDK-->>App: 5000000 (5,00 cUSDT), nur in diesem Browser
+  SDK-->>App: 5000000 (5,00 Test-cUSDT), nur in diesem Browser
 ```
 
 1. **Das Handle** liest die App per `eth_call`: `escrowOf` für einen gesperrten Betrag,

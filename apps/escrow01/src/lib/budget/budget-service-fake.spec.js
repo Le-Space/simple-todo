@@ -63,7 +63,7 @@ describe('the fake budget service', () => {
 			chainId: null,
 			confidential: false,
 			requiresPasskey: false,
-			token: { symbol: 'cUSDT', decimals: 6 }
+			token: { symbol: 'Test-cUSDT', decimals: 6 }
 		});
 		expect(alice.info.escrow).toMatch(/^0xfa4e[0-9a-f]{36}$/);
 	});

@@ -21,7 +21,7 @@
 	 * The budget is paid to the delegate, so it only exists alongside one.
 	 */
 	export let budgetEnabled = false;
-	export let budgetToken = 'cUSDT';
+	export let budgetToken = 'Test-cUSDT';
 	export let budgetDecimals = 6;
 	/** Whether the budget service really encrypts. The fake does not, and says so. */
 	export let budgetConfidential = false;

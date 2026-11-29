@@ -45,7 +45,7 @@
 			"accountCreateHint": "A new account has a new address: the app then no longer shows the budgets and balance of an earlier one, though your passkey still controls it.",
 			"viewOnEtherscan": "View on Etherscan",
 			"balanceAfterAccount": "Your balance shows here once your account is set up.",
-			"accountFunding": "It gets money with its first lock: 1,000.00 test cUSDT, minted in the same operation.",
+			"accountFunding": "It gets money with its first lock: 1,000.00 Test-cUSDT, minted in the same operation.",
 			"etherscanHint": "This account’s activity sits under “Other Transactions” on Etherscan; the first tab stays empty because a passkey account never sends anything itself."
 		},
 		"network": {
@@ -306,7 +306,7 @@
 			"storagePersistent": "“Keep in this browser” is ticked: your todos survive a reload. Your own lists lie in this browser’s storage sealed, as on the relay, and clearing it loses them.",
 			"identityAnonymousKept": "You are using a random identity that exists only in this browser. It keeps it until you clear the site data; nothing links it to you.",
 			"amountsChain": "An amount is encrypted on your device before it is sent, and it stays encrypted on a blockchain test network. Only you, the other party and the demo’s auditor can read it.",
-			"amountsChainTechnical": "An amount is encrypted in your browser (Zama TFHE) before it is sent, and it stays encrypted on the Sepolia testnet as a cUSDT balance under ERC-7984. Only you, the other party and the auditor named in the escrow contract can decrypt it.",
+			"amountsChainTechnical": "An amount is encrypted in your browser (Zama TFHE) before it is sent, and it stays encrypted on the Sepolia testnet as a Test-cUSDT balance under ERC-7984. Only you, the other party and the auditor named in the escrow contract can decrypt it.",
 			"amountsPublic": "Public on the blockchain are the sender, the recipient and the time of every payment — not the amount.",
 			"amountsDemo": "In this preview, budgets live only in this browser’s memory: they are not encrypted and reach no blockchain.",
 			"noBudgetWithoutPasskey": "Without a passkey you cannot lock a budget: the passkey is what confirms a payment.",
@@ -373,7 +373,7 @@
 				"Account: EIP-7702. The address of a setup key (secp256k1, in memory only during setup) gets the code of Uniswap's Calibur v1.0.0 (0x000000009B1D0aF20D8C6d0A44e162d11F9b8f00); the passkey is registered there as an admin key of type WebAuthnP256. The setup key is then discarded, but stays the account's root key for good.",
 				"Payments are ERC-4337 user operations to EntryPoint v0.8. The passkey signs their EIP-712 hash; Calibur checks the signature on chain with webauthn-sol, through the P-256 precompile (RIP-7212, address 0x100), otherwise in Solidity. On chain user verification is not required; only the app requires it.",
 				"Gas is paid by a paymaster: Openfort runs bundler and paymaster for Sepolia and sponsors under a rule for that chain, asked through ERC-7677 (pm_getPaymasterStubData, pm_getPaymasterData). Your account holds no ETH; the browser holds only Openfort's public key pk_test_….",
-				"Budgets are cUSDT, a confidential token under ERC-7984 (Zama's cUSDTMock on Sepolia, 6 decimals). On chain amounts exist only as euint64 handles; the arithmetic runs on the ciphertexts in Zama's coprocessors.",
+				"Budgets are Test-cUSDT, a confidential token under ERC-7984 (Zama's cUSDTMock on Sepolia, 6 decimals). On chain amounts exist only as euint64 handles; the arithmetic runs on the ciphertexts in Zama's coprocessors.",
 				"Locking: your browser encrypts the amount with Zama's SDK (TFHE, WebAssembly) and gets the input proof through Zama's relayer. The escrow contract ConfidentialTodoEscrow (0x6Ee3Fa9d3aEdaAD189F5DeA9d859605c9D743429) takes it with FHE.fromExternal and moves it with confidentialTransferFrom.",
 				"Reading: a second secp256k1 key, the read key, kept only sealed (AES-GCM under a key derived from the passkey's PRF output): in localStorage with \"keep in this browser\", in this tab's memory with \"in memory only\". It is authorised for 24 hours for escrow and token through ACL.delegateForUserDecryption. It signs EIP-712 read requests; your browser assembles the plain value from shares of 13 KMS nodes, 9 of which are needed.",
 				"Public remain the sender, recipient and time of every transfer, the link between account and read key (the DelegatedForUserDecryption event) and every read request on Zama's gateway chain. The amounts are not."

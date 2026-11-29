@@ -43,7 +43,7 @@ export default {
 				heading: 'From the passkey account',
 				points: [
 					'In the app the lock is one user operation: the passkey signs its hash, Openfort (a central service) submits it to EntryPoint v0.8 and pays the gas, and Calibur, a non-upgradeable smart contract by Uniswap Labs that the account follows, checks the P-256 signature and runs the calls as one batch.',
-					'The batch is `setOperator` and `lock`; on the first lock `mint`, `approve` and `wrap` of 1,000.00 test cUSDT come first. If one call fails, `revertOnFailure` undoes them all.',
+					'The batch is `setOperator` and `lock`; on the first lock `mint`, `approve` and `wrap` of 1,000.00 Test-cUSDT come first. If one call fails, `revertOnFailure` undoes them all.',
 					'Creator and proof user is the Calibur account, since it is the `msg.sender` of `lock`. Afterwards the app reads the escrow at the receipt’s block and decrypts the amount to catch an underfunded lock.',
 					'Measured on 2026-09-17: 54 s from the click to “locked”, 1,164,214 gas, 42 events.'
 				],
@@ -246,7 +246,7 @@ export default {
 			{
 				heading: 'What still leaks',
 				points: [
-					'Wrapping USDT into cUSDT and unwrapping are public, amount included: the smoke test’s wrap shows 1.0 in the calldata, as an ERC-20 transfer, in `TrivialEncrypt` and in `Wrap`.',
+					'Wrapping USDT into Test-cUSDT and unwrapping are public, amount included: the smoke test’s wrap shows 1.0 in the calldata, as an ERC-20 transfer, in `TrivialEncrypt` and in `Wrap`.',
 					'A wrap of X shortly before a lock by the same address suggests a locked amount of at most X.',
 					'In the app the first lock wraps 1,000.00 in the same user operation: so it is publicly visible that the locked amount is at most 1,000.00.'
 				],
@@ -421,7 +421,7 @@ export default {
 				heading: 'What it imitates',
 				points: [
 					'A lock from too low a balance goes through as a transfer of 0 and throws `insufficient-balance`, as the budget service interface specifies.',
-					'Every account is credited 1,000.00 cUSDT at its first lock.',
+					'Every account is credited 1,000.00 Test-cUSDT at its first lock.',
 					'The auditor view answers any identity and lists only this tab’s escrows.',
 					'Console levers: `simpleTodoBudgetDemo.expireReadKey()` and `simpleTodoBudgetDemo.seedExamples()`.'
 				],

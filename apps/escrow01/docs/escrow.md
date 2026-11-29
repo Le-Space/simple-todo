@@ -57,7 +57,7 @@ Before the call, on the client:
 
 1. The creator already holds the amount in the confidential token. Wrapping the public token right
    before locking would reveal the amount (see [What wrap and unwrap reveal](#wrap-and-unwrap-technical)).
-   The app wraps 1,000.00 test cUSDT in the same user operation as the first lock; that reveals an
+   The app wraps 1,000.00 Test-cUSDT in the same user operation as the first lock; that reveals an
    upper bound, not the amount ([Locking from the passkey account](passkey-account.md#locking-technical)).
 2. The creator makes the escrow an operator of their balance: `token.setOperator(escrow, until)`. The
    token stores `until` as a timestamp; `isOperator(holder, spender)` is true while
@@ -218,7 +218,7 @@ someone who may use it").
 
 ### Wrap and unwrap: simple
 
-Turning ordinary USDT into confidential cUSDT, and back, happens in the open, with the amount. What
+Turning ordinary USDT into confidential Test-cUSDT, and back, happens in the open, with the amount. What
 happens with the confidential balance after that is hidden. So wrap well before locking, and not
 exactly the amount you are about to lock.
 

@@ -232,7 +232,7 @@ niemand ein Handle sperren kann, auf das er keinen Zugriff hat
 
 ### Verpacken und Entpacken: einfach
 
-Gewöhnliche USDT in vertrauliche cUSDT umzuwandeln, und zurück, geschieht offen, mit dem Betrag. Was
+Gewöhnliche USDT in vertrauliche Test-cUSDT umzuwandeln, und zurück, geschieht offen, mit dem Betrag. Was
 danach mit dem vertraulichen Guthaben geschieht, ist verborgen. Deshalb sollte das Verpacken lange
 vor dem Sperren geschehen, und nicht genau mit dem Betrag, der gleich gesperrt werden soll.
 

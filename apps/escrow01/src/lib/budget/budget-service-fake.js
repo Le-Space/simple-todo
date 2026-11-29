@@ -124,7 +124,7 @@ export function createFakeBudgetService({
 		chainId: null,
 		confidential: false,
 		requiresPasskey: false,
-		token: { symbol: 'cUSDT', decimals: TOKEN_DECIMALS, address: FAKE_TOKEN_ADDRESS },
+		token: { symbol: 'Test-cUSDT', decimals: TOKEN_DECIMALS, address: FAKE_TOKEN_ADDRESS },
 		escrow: FAKE_ESCROW_ADDRESS,
 		auditor: FAKE_AUDITOR_ADDRESS
 	};

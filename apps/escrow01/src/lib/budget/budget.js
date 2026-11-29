@@ -1,7 +1,7 @@
 /**
  * A confidential budget on a delegated todo (escrow01): the pure rules.
  *
- * The owner of a todo locks an amount of a confidential token (cUSDT) for the
+ * The owner of a todo locks an amount of a confidential token (Test-cUSDT) for the
  * DID the todo is delegated to, and releases it once the todo is done. Two
  * sources of truth, kept apart on purpose (de2do#22):
  *
