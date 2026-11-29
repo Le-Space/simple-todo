@@ -99,6 +99,10 @@ in `test:e2e:remote:main`); the chapters with three Spanish words in their
 consent dialog open the list those words name. A chapter whose page the kit's
 agent cannot drive names its own with `REMOTE_AGENT` (escrow01:
 `e2e/remote/agent.mjs`, which opens its sections and joins in the lists tab).
+The summary and `result.json` say what connected the two browsers before the
+first todo and after both (`circuit` through the relay, or `direct`), told by
+each connection's `limited`. When the relay list's first round of pings lists
+none, the agent presses Refresh once before it gives up.
 
 The Aleph provider deploys a uniquely named VM
 (`playwright-le-space-simple-todo-<chapter>-<run_id>-<run_attempt>`) from the

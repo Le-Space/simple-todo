@@ -32,6 +32,41 @@ export function selectPeerDialAddress(
 	);
 }
 
+/**
+ * What connects one browser to the other, as `from` sees it: `circuit` (the
+ * relay carries it), `direct <muxer>` (WebRTC, the relay carries nothing), both
+ * joined with ` + `, or `none`.
+ *
+ * Told by the connection's `limited`, which every chapter's diagnostics report,
+ * never by its address: the side that dialled a direct WebRTC connection still
+ * lists it under `…/p2p-circuit/webrtc/…` (AGENTS.md, "Two traps"). A pass means
+ * more when it says which of the two carried the todo: escrow01 needs bitswap on
+ * the circuit for the signer's identity document (b4fb493), and only a run with
+ * nothing but a circuit between the browsers shows that it gets there.
+ *
+ * @param {{ connections?: Array<{ remotePeer?: string | null, limited?: boolean, multiplexer?: string | null }> } | undefined} from
+ * @param {{ peerId?: string | null } | undefined} to
+ */
+export function describePath(from, to) {
+	const between = (from?.connections ?? []).filter(
+		({ remotePeer }) => remotePeer && remotePeer === to?.peerId
+	);
+	if (between.length === 0) return 'none';
+	const kinds = between.map(({ limited, multiplexer }) =>
+		limited === true
+			? 'circuit'
+			: limited === false
+				? `direct ${multiplexer ?? ''}`.trim()
+				: 'unknown (no `limited` in this build)'
+	);
+	return [...new Set(kinds)].join(' + ');
+}
+
+/** Both directions at once. @param {any} a @param {any} b */
+function describePaths(a, b) {
+	return { aToB: describePath(a, b), bToA: describePath(b, a) };
+}
+
 export async function runMainRemoteScenario({
 	browserA,
 	browserB,
@@ -61,6 +96,7 @@ export async function runMainRemoteScenario({
 		sharedMnemonic,
 		agents: {},
 		replication: {},
+		path: {},
 		evidence: {},
 		passed: false
 	};
@@ -191,6 +227,10 @@ export async function runMainRemoteScenario({
 		);
 		result.agents.a = await agentA.diagnostics();
 		result.agents.b = await agentB.diagnostics();
+		result.path.beforeFirstTodo = describePaths(result.agents.a, result.agents.b);
+		remoteProgress(
+			`path before the first todo: A→B ${result.path.beforeFirstTodo.aToB}; B→A ${result.path.beforeFirstTodo.bToA}`
+		);
 		// Condensed pubsub view per agent: whether the database topic is
 		// subscribed and who sits in its gossipsub mesh. Live head propagation
 		// depends on exactly this, and it has failed while everything else
@@ -234,6 +274,11 @@ export async function runMainRemoteScenario({
 		await agentA.waitForTodo(todoFromB);
 		result.replication.bToAMs = Date.now() - bToAStarted;
 		remoteProgress(`replicated B -> A in ${result.replication.bToAMs} ms`);
+		const [afterA, afterB] = await Promise.all([agentA.diagnostics(), agentB.diagnostics()]);
+		result.path.afterReplication = describePaths(afterA, afterB);
+		remoteProgress(
+			`path after both todos: A→B ${result.path.afterReplication.aToB}; B→A ${result.path.afterReplication.bToA}`
+		);
 		result.passed = true;
 		setStage('completed');
 		await Promise.all([
@@ -251,6 +296,12 @@ export async function runMainRemoteScenario({
 		if (diagnosticsB.status === 'fulfilled') result.agents.b = diagnosticsB.value;
 		result.error = error instanceof Error ? error.message : String(error);
 		remoteProgress(`FAILED at stage "${result.evidence.stage}": ${result.error}`);
+		if (diagnosticsA.status === 'fulfilled' && diagnosticsB.status === 'fulfilled') {
+			result.path.atFailure = describePaths(diagnosticsA.value, diagnosticsB.value);
+			remoteProgress(
+				`path at the failure: A→B ${result.path.atFailure.aToB}; B→A ${result.path.atFailure.bToA}`
+			);
+		}
 		await Promise.allSettled([
 			agentA.screenshot(`${outputDir}/agent-a-failure.png`),
 			agentB.screenshot(`${outputDir}/agent-b-failure.png`)

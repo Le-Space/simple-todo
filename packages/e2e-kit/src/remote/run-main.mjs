@@ -81,7 +81,10 @@ try {
 				`| Peer ID | \`${result.agents.a.peerId}\` | \`${result.agents.b.peerId}\` |\n` +
 				`| OrbitDB address | \`${result.agents.a.databaseAddress}\` | \`${result.agents.b.databaseAddress}\` |\n` +
 				`| A → B replication | ${result.replication.aToBMs} ms | observed |\n` +
-				`| B → A replication | observed | ${result.replication.bToAMs} ms |\n\n` +
+				`| B → A replication | observed | ${result.replication.bToAMs} ms |\n` +
+				// Each browser's own view of its connection to the other one.
+				`| Path to the other browser, before the first todo | ${result.path.beforeFirstTodo.aToB} | ${result.path.beforeFirstTodo.bToA} |\n` +
+				`| Path to the other browser, after both todos | ${result.path.afterReplication.aToB} | ${result.path.afterReplication.bToA} |\n\n` +
 				`### Evidence\n\n` +
 				(githubRunUrl ? `- [GitHub workflow run](${githubRunUrl})\n` : '') +
 				(githubArtifactsUrl
@@ -101,6 +104,9 @@ try {
 			`## Remote OrbitDB replication — main\n\n` +
 				`**Result:** ❌ failed\n\n` +
 				`**Reason:** ${result?.error ?? error?.message ?? String(error)}\n\n` +
+				(result?.path?.atFailure
+					? `**Path between the browsers at the failure:** A→B ${result.path.atFailure.aToB}; B→A ${result.path.atFailure.bToA}\n\n`
+					: '') +
 				`Detailed diagnostics and screenshots are available in the workflow artifact.\n`,
 			{ flag: 'a' }
 		);

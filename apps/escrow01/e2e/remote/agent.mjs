@@ -1,4 +1,9 @@
 import { passConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import {
+	relayRefreshButton,
+	waitForListedRelay,
+	waitForRelayRound
+} from '@simple-todo/e2e-kit/remote/agent.mjs';
 import { joinSharedList } from '../join-list.mjs';
 import { openSection } from '../sections.mjs';
 import { pinTechnicalView } from '../technical-view.mjs';
@@ -112,11 +117,17 @@ export class TodoBrowserAgent {
 			'[data-testid="reachable-relay-select"] option[data-prevalidated="true"]';
 		const select = this.page.getByTestId('reachable-relay-select');
 		await select.waitFor({ state: 'attached', timeout: this.timeout });
-		await this.page.waitForFunction(
-			(selector) => document.querySelectorAll(selector).length > 0,
-			optionSelector,
-			{ timeout: this.timeout, polling: 500 }
-		);
+		// escrow01 has no build-time snapshot: the list is the one round of pings
+		// the form runs when it renders. An empty round gets one Refresh (the
+		// kit's agent.mjs says why).
+		const deadline = Date.now() + this.timeout;
+		if ((await waitForRelayRound(this.page, optionSelector, this.timeout)) === 'empty') {
+			remoteProgress(
+				`[${this.name}] the first round of relay pings listed none; pressing Refresh once`
+			);
+			await this.refreshRelayOptions();
+			await waitForListedRelay(this.page, optionSelector, deadline, this.name);
+		}
 
 		return select
 			.locator('option[data-ping-verified="true"], option[data-prevalidated="true"]')
@@ -166,13 +177,24 @@ export class TodoBrowserAgent {
 		return this.waitForDialAddress({ requirePublic: true });
 	}
 
-	async connectToMultiaddr(address) {
+	async openNetworkDetails() {
 		// escrow01: the network details are in the network tab.
 		await openSection(this.page, 'netzwerk');
 		const networkDetails = this.page.getByTestId('network-details');
 		if ((await networkDetails.getAttribute('open')) === null) {
 			await networkDetails.getByText('Network details', { exact: true }).click();
 		}
+		return networkDetails;
+	}
+
+	/** Press Refresh beside the relay list, as a person would. */
+	async refreshRelayOptions() {
+		await this.openNetworkDetails();
+		await relayRefreshButton(this.page).click({ timeout: this.timeout });
+	}
+
+	async connectToMultiaddr(address) {
+		const networkDetails = await this.openNetworkDetails();
 
 		await networkDetails.getByLabel('Use a custom multiaddress').check();
 		await networkDetails
@@ -207,6 +229,9 @@ export class TodoBrowserAgent {
 		let lastError;
 		for (let attempt = 1; attempt <= attempts; attempt += 1) {
 			await openSection(this.page, 'aufgaben');
+			// A todo slower than one attempt may be there by now; adding it again
+			// makes two (the kit's agent.mjs says when that happened).
+			if (attempt > 1 && (await this.todoText(text).count()) > 0) return;
 			await this.todoInput().waitFor({ state: 'visible', timeout: attemptTimeout });
 			await this.todoInput().fill(text);
 			await this.page.getByRole('button', { name: 'Add TODO' }).click();
@@ -228,7 +253,13 @@ export class TodoBrowserAgent {
 
 	async waitForTodo(text, timeout = this.timeout) {
 		await openSection(this.page, 'aufgaben');
-		await this.page.getByText(text, { exact: true }).waitFor({ state: 'visible', timeout });
+		// `.first()`: a retry that raced a slow first attempt leaves two copies.
+		await this.todoText(text).first().waitFor({ state: 'visible', timeout });
+	}
+
+	/** @param {string} text */
+	todoText(text) {
+		return this.page.getByText(text, { exact: true });
 	}
 
 	async screenshot(path) {

@@ -7,6 +7,77 @@ export function remoteProgress(message) {
 	console.log(`[remote-e2e ${new Date().toISOString()}] ${message}`);
 }
 
+/*
+	The relay list, and getting past an empty first round.
+
+	The form pings the relays once, when it first renders, and lists only those
+	that answered. When that one round comes back empty (every ping timed out
+	while the browser was still dialling the same relays) the list stays empty
+	for good, although the relay connection is up seconds later; escrow01 failed
+	that way on 2026-11-29 and passed on the next run. A person presses Refresh,
+	and so does an agent, once.
+
+	Refresh is the button beside the select in every chapter, disabled while a
+	round runs, so "enabled, and nothing listed" means the round is over. A
+	chapter with a build-time snapshot (main) lists it at once and never gets
+	here.
+*/
+
+/** @param {import('playwright').Page} page */
+export const relayRefreshButton = (page) =>
+	page.getByTestId('reachable-relay-select').locator('xpath=following-sibling::button[1]');
+
+/**
+ * Resolves `listed` once a reachable relay is listed, `empty` once a round of
+ * pings is over with none.
+ *
+ * @param {import('playwright').Page} page
+ * @param {string} optionSelector
+ * @param {number} timeout
+ * @returns {Promise<'listed' | 'empty'>}
+ */
+export async function waitForRelayRound(page, optionSelector, timeout) {
+	const handle = await page.waitForFunction(
+		(selector) => {
+			if (document.querySelectorAll(selector).length > 0) return 'listed';
+			const refresh = document.querySelector(
+				'[data-testid="reachable-relay-select"]'
+			)?.nextElementSibling;
+			return refresh instanceof HTMLButtonElement && !refresh.disabled ? 'empty' : false;
+		},
+		optionSelector,
+		{ timeout, polling: 500 }
+	);
+	return /** @type {'listed' | 'empty'} */ (await handle.jsonValue());
+}
+
+/**
+ * After the Refresh: a listed relay, or an error that says a Refresh was tried
+ * — as soon as that round is over too, not at the end of the budget. Waits at
+ * least 30 s, about one round with its ping timeouts. Right after the click the
+ * button is already disabled, so the round seen here is the new one.
+ *
+ * @param {import('playwright').Page} page
+ * @param {string} optionSelector
+ * @param {number} deadline epoch ms
+ * @param {string} name
+ */
+export async function waitForListedRelay(page, optionSelector, deadline, name) {
+	let round;
+	try {
+		round = await waitForRelayRound(page, optionSelector, Math.max(deadline - Date.now(), 30_000));
+	} catch (error) {
+		throw new Error(
+			`${name}: no reachable relay listed, and the round after one Refresh did not end: ${error instanceof Error ? error.message : String(error)}`
+		);
+	}
+	if (round === 'empty') {
+		throw new Error(
+			`${name}: no reachable relay listed, not even after one Refresh (both rounds of pings came back empty; the browser log above says why each relay was written off)`
+		);
+	}
+}
+
 export class TodoBrowserAgent {
 	constructor(name, browser, appUrl, timeout = DEFAULT_TIMEOUT) {
 		this.name = name;
@@ -102,11 +173,14 @@ export class TodoBrowserAgent {
 			'[data-testid="reachable-relay-select"] option[data-prevalidated="true"]';
 		const select = this.page.getByTestId('reachable-relay-select');
 		await select.waitFor({ state: 'attached', timeout: this.timeout });
-		await this.page.waitForFunction(
-			(selector) => document.querySelectorAll(selector).length > 0,
-			optionSelector,
-			{ timeout: this.timeout, polling: 500 }
-		);
+		const deadline = Date.now() + this.timeout;
+		if ((await waitForRelayRound(this.page, optionSelector, this.timeout)) === 'empty') {
+			remoteProgress(
+				`[${this.name}] the first round of relay pings listed none; pressing Refresh once`
+			);
+			await this.refreshRelayOptions();
+			await waitForListedRelay(this.page, optionSelector, deadline, this.name);
+		}
 
 		return select
 			.locator('option[data-ping-verified="true"], option[data-prevalidated="true"]')
@@ -156,11 +230,22 @@ export class TodoBrowserAgent {
 		return this.waitForDialAddress({ requirePublic: true });
 	}
 
-	async connectToMultiaddr(address) {
+	async openNetworkDetails() {
 		const networkDetails = this.page.getByTestId('network-details');
 		if ((await networkDetails.getAttribute('open')) === null) {
 			await networkDetails.getByText('Network details', { exact: true }).click();
 		}
+		return networkDetails;
+	}
+
+	/** Press Refresh beside the relay list, as a person would. */
+	async refreshRelayOptions() {
+		await this.openNetworkDetails();
+		await relayRefreshButton(this.page).click({ timeout: this.timeout });
+	}
+
+	async connectToMultiaddr(address) {
+		const networkDetails = await this.openNetworkDetails();
 
 		await networkDetails.getByLabel('Use a custom multiaddress').check();
 		await networkDetails
@@ -194,6 +279,10 @@ export class TodoBrowserAgent {
 	async createTodo(text, { attempts = 3, attemptTimeout = 40_000 } = {}) {
 		let lastError;
 		for (let attempt = 1; attempt <= attempts; attempt += 1) {
+			// A todo slower than one attempt may be there by now; adding it again
+			// makes two (main, 2026-11-29: the first showed after 50 s, beside the
+			// second, and the run failed on two matches for one text).
+			if (attempt > 1 && (await this.todoText(text).count()) > 0) return;
 			await this.todoInput().waitFor({ state: 'visible', timeout: attemptTimeout });
 			await this.todoInput().fill(text);
 			await this.page.getByRole('button', { name: 'Add TODO' }).click();
@@ -214,7 +303,14 @@ export class TodoBrowserAgent {
 	}
 
 	async waitForTodo(text, timeout = this.timeout) {
-		await this.page.getByText(text, { exact: true }).waitFor({ state: 'visible', timeout });
+		// `.first()`: a retry that raced a slow first attempt leaves two copies,
+		// and the question here is whether the text arrived, not how often.
+		await this.todoText(text).first().waitFor({ state: 'visible', timeout });
+	}
+
+	/** @param {string} text */
+	todoText(text) {
+		return this.page.getByText(text, { exact: true });
 	}
 
 	async screenshot(path) {
