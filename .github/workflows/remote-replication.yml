@@ -18,6 +18,11 @@ name: Remote browser replication
 #     nothing new to show), and
 #   - by hand, for the chapters named, or every opted-in one.
 #
+# A chapter may name further scenarios for the same two browsers in
+# `ci.remoteScenarios` (scripts relative to the chapter): escrow01 runs its
+# sealed list with a passkey in each browser. They run after the main one, on
+# the VM it rented.
+#
 # A run cleans up its own INSTANCE (erase on the CRN, then an owner-signed
 # FORGET, then a check that Aleph says `forgotten`). The VM is named with the
 # `playwright-le-space-simple-todo-` prefix, so a run that is killed before its
@@ -175,7 +180,15 @@ jobs:
         id: chapter
         run: node .github/read-chapter.mjs apps/${{ matrix.app }}/chapter.json
 
+      - name: Further scenarios the chapter names
+        id: scenarios
+        run: |
+          list="$(jq -r '.ci.remoteScenarios // [] | join(" ")' "apps/${{ matrix.app }}/chapter.json")"
+          echo "further scenarios: ${list:-(none)}"
+          echo "list=${list}" >> "$GITHUB_OUTPUT"
+
       - name: Install local Chromium
+        id: chromium
         working-directory: repo/apps/${{ matrix.app }}
         run: pnpm exec playwright install --with-deps chromium
 
@@ -320,6 +333,7 @@ jobs:
 
       - name: Export Aleph runtime env vars
         if: env.REMOTE_PROVIDER == 'aleph'
+        id: aleph-env
         run: |
           echo "ALEPH_PLAYWRIGHT_SECRET=${{ steps.credentials.outputs.secret }}" >> "$GITHUB_ENV"
           echo "ALEPH_PLAYWRIGHT_WS_ENDPOINT=${{ steps.runtime.outputs.ws_endpoint }}" >> "$GITHUB_ENV"
@@ -334,6 +348,29 @@ jobs:
         env:
           REMOTE_APP_URL: https://${{ steps.chapter.outputs.domain }}
         run: pnpm run test:e2e:remote:main
+
+      # Also when the main scenario failed: the browsers are up and paid for,
+      # and each scenario tells something of its own. Not when the VM never
+      # came up or the run was cancelled.
+      - name: The chapter's further scenarios
+        if: >-
+          !cancelled() && steps.scenarios.outputs.list != '' &&
+          steps.chromium.outcome == 'success' &&
+          (env.REMOTE_PROVIDER != 'aleph' || steps.aleph-env.outcome == 'success')
+        working-directory: repo/apps/${{ matrix.app }}
+        env:
+          REMOTE_APP_URL: https://${{ steps.chapter.outputs.domain }}
+          SCENARIOS: ${{ steps.scenarios.outputs.list }}
+        run: |
+          failed=''
+          for scenario in $SCENARIOS; do
+            echo "── ${scenario}"
+            node "$scenario" || failed="${failed} ${scenario}"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Failed:${failed}"
+            exit 1
+          fi
 
       - name: Collect Aleph guest logs on failure
         if: failure() && env.REMOTE_PROVIDER == 'aleph' && steps.runtime.outputs.ssh_port != ''
@@ -379,7 +416,7 @@ jobs:
         with:
           name: remote-replication-${{ matrix.app }}-${{ github.run_id }}
           path: |
-            repo/apps/${{ matrix.app }}/test-results/remote-main
+            repo/apps/${{ matrix.app }}/test-results/remote-*
             ${{ runner.temp }}/aleph-guest-logs.txt
           if-no-files-found: warn
           retention-days: 14

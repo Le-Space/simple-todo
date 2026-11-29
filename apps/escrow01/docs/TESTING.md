@@ -134,6 +134,50 @@ The comments in the spec have the runs.
 pnpm exec playwright test e2e/delegation.spec.js --project=chromium
 ```
 
+## Two browsers on two networks
+
+`remote-replication.yml` (at the repository root) opens the live site in two
+browsers: one on the GitHub runner, one in a VM rented on Aleph. Both use the
+public relays. It runs after each deploy that put the chapter live, and by hand.
+escrow01 runs two scenarios there, one after the other, on the same VM:
+
+- **The open list** (`pnpm run test:e2e:remote:main`). Both browsers start
+  without a passkey and join the list behind three words in the **Lists** tab.
+  A todo has to reach the other browser in both directions.
+- **The sealed list** (`e2e/remote/run-sealed-list.mjs`, named in `chapter.json`
+  under `ci.remoteScenarios`). Alice and Bob each create a passkey, from a
+  virtual authenticator with PRF. Browser B gets its authenticator through a CDP
+  session over `chromium.connect`. Alice makes a private list, which is sealed,
+  and adds one todo for herself and one handed to Bob's DID. Bob opens the list
+  by its address. He reads his todo and not hers; hers counts as sealed. Bob
+  renames his todo, and Alice reads the new name. Alice then gives Bob write
+  access. Bob writes a todo as soon as his browser knows he may, and Alice reads
+  it. After that, Bob reads Alice's own todo as well. The summary and
+  `result.json` record each step's time. They also record what connects the
+  two browsers at each step that crosses between them, told by `limited`: a
+  circuit or a direct connection.
+
+WebRTC is off in both browsers in the sealed scenario, through the app's own
+setting (`simpleTodo.webrtcEnabled`, as in `replication-without-webrtc.spec.js`).
+With WebRTC on, the two browsers had a direct connection by the end of every
+remote run of the open list, and a pass then says nothing about the circuit.
+With it off, what crosses goes over a relay's circuit or comes from the relay.
+The scenario checks that neither browser listens on WebRTC, and it fails at a
+step that finds a direct connection. `REMOTE_WEBRTC=on` allows it.
+
+The live site is not an E2E build. It has `__simpleTodoDiagnostics` but not
+`__simpleTodoE2E`. It also shows the step dialog between two passkey prompts,
+which the scenario answers with "Continue". The sealed scenario touches no
+chain.
+
+A local run rents nothing. Browser B is then a second Chromium on this machine,
+reached through `chromium.connect` as the VM's is:
+
+```bash
+REMOTE_PROVIDER=local REQUIRE_PUBLIC_RELAY=true REMOTE_APP_URL=https://escrow01.le-space.de \
+  node e2e/remote/run-sealed-list.mjs
+```
+
 ## Debugging
 
 Open Playwright UI mode:
