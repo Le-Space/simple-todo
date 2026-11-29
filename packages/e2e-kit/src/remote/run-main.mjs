@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PLAYWRIGHT_RUNNER_VERSION } from '@le-space/playwright';
-import { createAlephBrowser, createLocalBrowser } from './providers.mjs';
+import { githubRunLinks, openBrowserPair } from './providers.mjs';
 import { runMainRemoteScenario } from './main-scenario.mjs';
 import { TodoBrowserAgent, remoteProgress } from './agent.mjs';
 
@@ -20,35 +20,7 @@ const Agent = process.env.REMOTE_AGENT
 	: TodoBrowserAgent;
 remoteProgress(`agent: ${process.env.REMOTE_AGENT || 'the kit’s'}, shared list: ${sharedList}`);
 
-const browserA = await createLocalBrowser();
-let browserB;
-try {
-	if (provider === 'aleph') {
-		browserB = await createAlephBrowser({
-			wsEndpoint: process.env.ALEPH_PLAYWRIGHT_WS_ENDPOINT,
-			versionUrl: process.env.ALEPH_PLAYWRIGHT_VERSION_URL,
-			secret: process.env.ALEPH_PLAYWRIGHT_SECRET
-		});
-	} else if (provider === 'local') {
-		browserB = await createLocalBrowser();
-	} else {
-		throw new Error(`Unsupported REMOTE_PROVIDER "${provider}". Use aleph or local.`);
-	}
-} catch (error) {
-	await browserA.close();
-	throw error;
-}
-
-const remoteEvidence =
-	provider === 'aleph'
-		? {
-				instanceHash: process.env.ALEPH_PLAYWRIGHT_INSTANCE_HASH ?? null,
-				crnHash: process.env.ALEPH_PLAYWRIGHT_CRN_HASH ?? null,
-				crnName: process.env.ALEPH_PLAYWRIGHT_CRN_NAME ?? null,
-				region: process.env.ALEPH_PLAYWRIGHT_REGION ?? null,
-				playwrightVersion: PLAYWRIGHT_RUNNER_VERSION
-			}
-		: {};
+const { browserA, browserB, remoteEvidence } = await openBrowserPair(provider);
 
 try {
 	const result = await runMainRemoteScenario({
@@ -61,10 +33,7 @@ try {
 		sharedList,
 		Agent
 	});
-	const githubRunUrl = process.env.GITHUB_RUN_ID
-		? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
-		: null;
-	const githubArtifactsUrl = githubRunUrl ? `${githubRunUrl}#artifacts` : null;
+	const { runUrl: githubRunUrl, artifactsUrl: githubArtifactsUrl } = githubRunLinks();
 	result.evidence.githubRunUrl = githubRunUrl;
 	result.evidence.githubArtifactsUrl = githubArtifactsUrl;
 	console.log(JSON.stringify(result, null, 2));

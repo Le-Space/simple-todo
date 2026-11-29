@@ -50,6 +50,7 @@
 		],
 		"lint": true,
 		"check": true,
-		"remoteReplication": true
+		"remoteReplication": true,
+		"remoteScenarios": ["e2e/remote/run-sealed-list.mjs"]
 	}
 }
