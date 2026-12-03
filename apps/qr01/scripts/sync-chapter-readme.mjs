@@ -52,10 +52,29 @@ export function resolveVersion(name, declared, lockfile) {
 	// printing `4.0.0` would claim a precision the manifest does not have. The
 	// lockfile path below returns an exact version because that is what it holds.
 	const direct = declared[name];
+	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	// `catalog:` names the workspace's one version instead of writing it here;
+	// the range is the catalog's, and the lockfile repeats it under `catalogs:`.
+	if (direct?.startsWith('catalog:')) return catalogRange(escaped, direct, lockfile);
 	if (direct) return direct;
 
-	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	const match = lockfile.match(new RegExp(`^\\s*'${escaped}@([^'@]+)':`, 'm'));
+	return match ? match[1] : null;
+}
+
+/**
+ * @param {string} escapedName the package name, escaped for a RegExp
+ * @param {string} reference `catalog:` or `catalog:<name>`
+ * @param {string} lockfile
+ * @returns {string | null}
+ */
+function catalogRange(escapedName, reference, lockfile) {
+	const catalog = reference.slice('catalog:'.length) || 'default';
+	const section = lockfile.match(/^catalogs:\n((?:[ \t].*\n|\n)*)/m)?.[1] ?? '';
+	const entries = section.match(new RegExp(`^  ${catalog}:\\n((?:    .*\\n)*)`, 'm'))?.[1] ?? '';
+	const match = entries.match(
+		new RegExp(`^    '?${escapedName}'?:\\n      specifier: (\\S+)`, 'm')
+	);
 	return match ? match[1] : null;
 }
 

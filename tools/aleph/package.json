@@ -14,13 +14,13 @@
     "@le-space/core": "0.7.0",
     "@le-space/node": "0.12.4",
     "@le-space/playwright": "0.7.0",
-    "@libp2p/ping": "^3.1.9",
-    "@libp2p/webrtc": "^6.0.27",
-    "@libp2p/websockets": "^10.1.17",
+    "@libp2p/ping": "catalog:",
+    "@libp2p/webrtc": "catalog:",
+    "@libp2p/websockets": "catalog:",
     "@multiformats/multiaddr": "^13.0.3",
     "@simple-todo/e2e-kit": "workspace:*",
     "@simple-todo/net": "workspace:*",
-    "libp2p": "^3.3.6",
+    "libp2p": "catalog:",
     "viem": "2.53.1"
   }
 }

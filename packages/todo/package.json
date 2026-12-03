@@ -12,7 +12,7 @@
     "node"
   ],
   "dependencies": {
-    "@orbitdb/core": "^4.0.0",
+    "@orbitdb/core": "catalog:",
     "vitest": "^3.2.3"
   }
 }

@@ -15,7 +15,10 @@
  * nine sites on its own; the run's summary names the chapters it may affect,
  * and a manual run (`workflow_dispatch`, input `apps`) deploys them when that
  * is wanted. Documentation, tests and escrow01's contracts are not build
- * inputs either: changing them deploys nothing.
+ * inputs either: changing them deploys nothing. A version moved in the
+ * catalog of `pnpm-workspace.yaml` is the exception: it is part of the build
+ * of every chapter that takes that entry (`catalog:` in its own manifest), so
+ * those chapters go live as if their manifest had changed.
  *
  * The relay button E2E (`PICK_MODE=relay`): like testing, except that prose
  * provisions nothing. Each run rents a real relay VM on Aleph, so a push that
@@ -59,12 +62,76 @@ const NOT_BUILT = [
 	/^apps\/[^/]+\/chapter\.json$/
 ];
 
+/** Where the versions of the catalog live. */
+const WORKSPACE = 'pnpm-workspace.yaml';
+
 /**
- * @param {{ changed: string[], all: string[], mode?: 'test' | 'deploy' | 'relay' }} input
+ * The default catalog of `pnpm-workspace.yaml`, as name → range.
+ *
+ * Only the top-level `catalog:` block, one `name: range` per line, which is how
+ * this repository writes it; named catalogs (`catalogs:`) are not read. No YAML
+ * parser is a dependency of this script, and none is needed for that shape.
+ *
+ * @param {string} text the file's content, or '' where it did not exist
+ * @returns {Record<string, string>}
+ */
+export function parseCatalog(text) {
+	/** @type {Record<string, string>} */
+	const entries = {};
+	let inside = false;
+	for (const line of text.split('\n')) {
+		if (/^catalog:\s*(#.*)?$/.test(line)) {
+			inside = true;
+			continue;
+		}
+		if (!inside || /^\s*(#.*)?$/.test(line)) continue;
+		if (/^\S/.test(line)) break;
+		const entry = line.match(/^\s+(['"]?)([^'":\s]+)\1\s*:\s*(['"]?)([^'"#\s]+)\3\s*(#.*)?$/);
+		if (entry) entries[entry[2]] = entry[4];
+	}
+	return entries;
+}
+
+/**
+ * The names whose range differs between two catalogs: changed, added or gone.
+ *
+ * @param {Record<string, string>} before
+ * @param {Record<string, string>} after
+ * @returns {string[]}
+ */
+export function changedCatalogEntries(before, after) {
+	return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+		.filter((name) => before[name] !== after[name])
+		.sort();
+}
+
+/**
+ * The apps whose own manifest takes one of `names` from the default catalog.
+ *
+ * @param {{ names: string[], manifests: Record<string, any> }} input
+ *   `manifests`: each app's parsed package.json, by app
+ * @returns {string[]}
+ */
+export function appsUsingCatalog({ names, manifests }) {
+	return Object.entries(manifests)
+		.filter(([, manifest]) =>
+			['dependencies', 'devDependencies'].some((field) =>
+				names.some((name) => /^catalog:(default)?$/.test(manifest?.[field]?.[name] ?? ''))
+			)
+		)
+		.map(([app]) => app)
+		.sort();
+}
+
+/**
+ * @param {{ changed: string[], all: string[], mode?: 'test' | 'deploy' | 'relay', catalogApps?: string[] }} input
+ *   `catalogApps`: in deploy mode, the apps that take a catalog entry this
+ *   change moved (`appsUsingCatalog`); they are built as if their own
+ *   manifest had changed, which is what a catalog entry stands in for
  * @returns {{ apps: string[], mayAffect: string[] }} `mayAffect`: in deploy
  *   mode, the apps a change outside their folders could concern
  */
-export function pickApps({ changed, all, mode = 'test' }) {
+export function pickApps({ changed, all, mode = 'test', catalogApps = [] }) {
 	if (changed.length === 0) return { apps: [], mayAffect: [] };
 	const outside = changed.filter((f) => !f.startsWith('apps/'));
 	const inside = changed.filter((f) => f.startsWith('apps/'));
@@ -93,9 +160,10 @@ export function pickApps({ changed, all, mode = 'test' }) {
 		return { apps: all.filter((a) => touched.has(a)), mayAffect: [] };
 	}
 
-	const built = new Set(
-		inside.filter((f) => !NOT_BUILT.some((rule) => rule.test(f))).map((f) => f.split('/')[1])
-	);
+	const built = new Set([
+		...inside.filter((f) => !NOT_BUILT.some((rule) => rule.test(f))).map((f) => f.split('/')[1]),
+		...catalogApps
+	]);
 	const sharedChanged = outside.some((f) => !/\.md$/i.test(f) && !f.startsWith('docs/'));
 	const apps = all.filter((a) => built.has(a));
 	return { apps, mayAffect: sharedChanged ? all.filter((a) => !built.has(a)) : [] };
@@ -150,7 +218,42 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 		})
 			.split('\n')
 			.filter(Boolean);
-		return pickApps({ changed, all: eligible, mode });
+
+		// A catalog entry is a version every chapter that names it takes: moving
+		// one is a change to those chapters' build, though none of their files
+		// moved. Without this, a version raised in the catalog went live nowhere.
+		/** @type {string[]} */
+		let catalogApps = [];
+		if (mode === 'deploy' && changed.includes(WORKSPACE)) {
+			/** @param {string} rev @param {string} path */
+			const at = (rev, path) => {
+				try {
+					return execFileSync('git', ['show', `${rev}:${path}`], {
+						encoding: 'utf8',
+						stdio: ['ignore', 'pipe', 'ignore']
+					});
+				} catch {
+					return '';
+				}
+			};
+			const mergeBase = execFileSync('git', ['merge-base', base, head], {
+				encoding: 'utf8'
+			}).trim();
+			const names = changedCatalogEntries(
+				parseCatalog(at(mergeBase, WORKSPACE)),
+				parseCatalog(at(head, WORKSPACE))
+			);
+			const manifests = Object.fromEntries(
+				eligible.map((a) => [a, JSON.parse(at(head, `apps/${a}/package.json`) || '{}')])
+			);
+			catalogApps = appsUsingCatalog({ names, manifests });
+			if (names.length > 0) {
+				console.log(
+					`catalog entries moved: ${names.join(', ')}; taken by ${catalogApps.join(', ') || '(none)'}`
+				);
+			}
+		}
+		return pickApps({ changed, all: eligible, mode, catalogApps });
 	})();
 
 	console.log(`apps (${mode}): ${apps.join(', ') || '(keine)'}`);

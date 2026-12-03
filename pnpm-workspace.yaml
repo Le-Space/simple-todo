@@ -2,3 +2,31 @@ packages:
   - apps/*
   - packages/*
   - tools/*
+
+# One version of the P2P stack for the whole workspace. Each chapter still
+# names every package it uses in its own package.json, as `catalog:`, so a
+# reader sees what that step of the tutorial needs; the version is set here,
+# once. A chapter that must differ writes its own range instead.
+#
+# Changing an entry deploys the chapters that take it (.github/pick-apps.mjs,
+# deploy mode); a change here is otherwise a shared change, which deploys
+# nothing by itself.
+catalog:
+  helia: ^7.1.0
+  '@helia/bitswap': ^4.0.20
+  '@helia/libp2p': ^1.0.6
+  libp2p: ^3.3.6
+  '@libp2p/autonat': ^3.0.24
+  '@libp2p/bootstrap': ^12.0.27
+  '@libp2p/circuit-relay-v2': ^4.2.9
+  '@libp2p/crypto': ^5.1.24
+  '@libp2p/dcutr': ^3.0.24
+  '@libp2p/gossipsub': ^16.1.0
+  '@libp2p/identify': ^4.1.10
+  '@libp2p/peer-id': ^6.0.13
+  '@libp2p/ping': ^3.1.9
+  '@libp2p/pubsub-peer-discovery': ^12.0.0
+  '@libp2p/utils': ^7.3.1
+  '@libp2p/webrtc': ^6.0.27
+  '@libp2p/websockets': ^10.1.17
+  '@orbitdb/core': ^4.0.0

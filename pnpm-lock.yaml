@@ -4,6 +4,60 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@helia/bitswap':
+      specifier: ^4.0.20
+      version: 4.0.20
+    '@helia/libp2p':
+      specifier: ^1.0.6
+      version: 1.0.6
+    '@libp2p/autonat':
+      specifier: ^3.0.24
+      version: 3.0.24
+    '@libp2p/bootstrap':
+      specifier: ^12.0.27
+      version: 12.0.27
+    '@libp2p/circuit-relay-v2':
+      specifier: ^4.2.9
+      version: 4.2.9
+    '@libp2p/crypto':
+      specifier: ^5.1.24
+      version: 5.1.24
+    '@libp2p/dcutr':
+      specifier: ^3.0.24
+      version: 3.0.24
+    '@libp2p/identify':
+      specifier: ^4.1.10
+      version: 4.1.10
+    '@libp2p/peer-id':
+      specifier: ^6.0.13
+      version: 6.0.13
+    '@libp2p/ping':
+      specifier: ^3.1.9
+      version: 3.1.9
+    '@libp2p/pubsub-peer-discovery':
+      specifier: ^12.0.0
+      version: 12.0.0
+    '@libp2p/utils':
+      specifier: ^7.3.1
+      version: 7.3.1
+    '@libp2p/webrtc':
+      specifier: ^6.0.27
+      version: 6.0.27
+    '@libp2p/websockets':
+      specifier: ^10.1.17
+      version: 10.1.17
+    '@orbitdb/core':
+      specifier: ^4.0.0
+      version: 4.0.0
+    helia:
+      specifier: ^7.1.0
+      version: 7.1.0
+    libp2p:
+      specifier: ^3.3.6
+      version: 3.3.6
+
 overrides:
   '@ipshipyard/node-datachannel': npm:node-datachannel@0.29.0
   '@le-space/orbitdb-identity-provider-webauthn-did': 0.14.0
@@ -41,10 +95,10 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@helia/bitswap':
-        specifier: ^4.0.6
-        version: 4.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
+        specifier: 'catalog:'
+        version: 4.0.20(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@helia/libp2p':
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@ipld/dag-cbor':
         specifier: ^10.0.1
@@ -65,46 +119,46 @@ importers:
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/utils':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.1
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
         version: 13.0.3
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       '@simple-todo/net':
         specifier: workspace:*
@@ -125,7 +179,7 @@ importers:
         specifier: ^13.0.1
         version: 13.0.1
       helia:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.1.0(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       interface-blockstore:
         specifier: ^7.0.1
@@ -134,7 +188,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       lucide-svelte:
         specifier: ^0.539.0
@@ -273,10 +327,10 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@helia/bitswap':
-        specifier: ^4.0.6
-        version: 4.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
+        specifier: 'catalog:'
+        version: 4.0.20(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@helia/libp2p':
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@ipld/dag-cbor':
         specifier: ^10.0.1
@@ -300,46 +354,46 @@ importers:
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/utils':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.1
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
         version: 13.0.3
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       '@simple-todo/net':
         specifier: workspace:*
@@ -360,7 +414,7 @@ importers:
         specifier: ^13.0.1
         version: 13.0.1
       helia:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.1.0(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       interface-blockstore:
         specifier: ^7.0.1
@@ -369,7 +423,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       lucide-svelte:
         specifier: ^0.539.0
@@ -508,10 +562,10 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@helia/bitswap':
-        specifier: ^4.0.6
-        version: 4.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
+        specifier: 'catalog:'
+        version: 4.0.20(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@helia/libp2p':
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@ipld/dag-cbor':
         specifier: ^10.0.1
@@ -529,46 +583,46 @@ importers:
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/utils':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.1
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
         version: 13.0.3
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       '@simple-todo/net':
         specifier: workspace:*
@@ -589,7 +643,7 @@ importers:
         specifier: ^13.0.1
         version: 13.0.1
       helia:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.1.0(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       interface-blockstore:
         specifier: ^7.0.1
@@ -598,7 +652,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       lucide-svelte:
         specifier: ^0.539.0
@@ -734,10 +788,10 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@helia/bitswap':
-        specifier: ^4.0.6
-        version: 4.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
+        specifier: 'catalog:'
+        version: 4.0.20(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@helia/libp2p':
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@ipld/dag-cbor':
         specifier: ^10.0.1
@@ -761,46 +815,46 @@ importers:
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/utils':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.1
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
         version: 13.0.3
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       '@simple-todo/net':
         specifier: workspace:*
@@ -821,7 +875,7 @@ importers:
         specifier: ^13.0.1
         version: 13.0.1
       helia:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.1.0(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       interface-blockstore:
         specifier: ^7.0.1
@@ -830,7 +884,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       lucide-svelte:
         specifier: ^0.539.0
@@ -969,10 +1023,10 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@helia/bitswap':
-        specifier: ^4.0.20
+        specifier: 'catalog:'
         version: 4.0.20(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@helia/libp2p':
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@ipld/dag-cbor':
         specifier: ^10.0.1
@@ -999,46 +1053,46 @@ importers:
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/utils':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.1
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
         version: 13.0.3
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       '@simple-todo/net':
         specifier: workspace:*
@@ -1062,7 +1116,7 @@ importers:
         specifier: ^13.0.1
         version: 13.0.1
       helia:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.1.0(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       interface-blockstore:
         specifier: ^7.0.1
@@ -1071,7 +1125,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       lucide-svelte:
         specifier: ^0.539.0
@@ -1210,10 +1264,10 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@helia/bitswap':
-        specifier: ^4.0.6
-        version: 4.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
+        specifier: 'catalog:'
+        version: 4.0.20(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@helia/libp2p':
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@ipld/dag-cbor':
         specifier: ^10.0.1
@@ -1237,46 +1291,46 @@ importers:
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/utils':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.1
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
         version: 13.0.3
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       '@pdf-lib/fontkit':
         specifier: 1.1.1
@@ -1300,7 +1354,7 @@ importers:
         specifier: ^13.0.1
         version: 13.0.1
       helia:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.1.0(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       interface-blockstore:
         specifier: ^7.0.1
@@ -1309,7 +1363,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       lucide-svelte:
         specifier: ^0.539.0
@@ -1454,10 +1508,10 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@helia/bitswap':
-        specifier: ^4.0.6
-        version: 4.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
+        specifier: 'catalog:'
+        version: 4.0.20(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@helia/libp2p':
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@ipld/dag-cbor':
         specifier: ^10.0.1
@@ -1478,46 +1532,46 @@ importers:
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/utils':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.1
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
         version: 13.0.3
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       '@simple-todo/net':
         specifier: workspace:*
@@ -1538,7 +1592,7 @@ importers:
         specifier: ^13.0.1
         version: 13.0.1
       helia:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.1.0(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       interface-blockstore:
         specifier: ^7.0.1
@@ -1547,7 +1601,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       lucide-svelte:
         specifier: ^0.539.0
@@ -1686,10 +1740,10 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@helia/bitswap':
-        specifier: ^4.0.6
-        version: 4.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
+        specifier: 'catalog:'
+        version: 4.0.20(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@helia/libp2p':
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@ipld/dag-cbor':
         specifier: ^10.0.1
@@ -1710,46 +1764,46 @@ importers:
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/utils':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.1
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
         version: 13.0.3
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       '@simple-todo/net':
         specifier: workspace:*
@@ -1770,7 +1824,7 @@ importers:
         specifier: ^13.0.1
         version: 13.0.1
       helia:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.1.0(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       interface-blockstore:
         specifier: ^7.0.1
@@ -1779,7 +1833,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       lucide-svelte:
         specifier: ^0.539.0
@@ -1918,10 +1972,10 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@helia/bitswap':
-        specifier: ^4.0.6
-        version: 4.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
+        specifier: 'catalog:'
+        version: 4.0.20(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@helia/libp2p':
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@ipld/dag-cbor':
         specifier: ^10.0.1
@@ -1942,46 +1996,46 @@ importers:
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/utils':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.1
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
         version: 13.0.3
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       '@simple-todo/net':
         specifier: workspace:*
@@ -2002,7 +2056,7 @@ importers:
         specifier: ^13.0.1
         version: 13.0.1
       helia:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.1.0(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       interface-blockstore:
         specifier: ^7.0.1
@@ -2011,7 +2065,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       lucide-svelte:
         specifier: ^0.539.0
@@ -2150,10 +2204,10 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@helia/bitswap':
-        specifier: ^4.0.6
-        version: 4.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
+        specifier: 'catalog:'
+        version: 4.0.20(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@helia/libp2p':
-        specifier: ^1.0.6
+        specifier: 'catalog:'
         version: 1.0.6(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@ipld/dag-cbor':
         specifier: ^10.0.1
@@ -2174,49 +2228,49 @@ importers:
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/peer-id':
-        specifier: ^6.0.12
+        specifier: 'catalog:'
         version: 6.0.13
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/utils':
-        specifier: ^7.3.0
+        specifier: 'catalog:'
         version: 7.3.1
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
         version: 13.0.3
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       '@simple-todo/net':
         specifier: workspace:*
@@ -2237,7 +2291,7 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1
       helia:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.1.0(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       interface-blockstore:
         specifier: ^7.0.1
@@ -2246,7 +2300,7 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       lucide-svelte:
         specifier: ^0.539.0
@@ -2408,37 +2462,37 @@ importers:
         specifier: 0.7.0
         version: 0.7.0(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/bootstrap':
-        specifier: ^12.0.27
+        specifier: 'catalog:'
         version: 12.0.27
       '@libp2p/circuit-relay-v2':
-        specifier: ^4.2.9
+        specifier: 'catalog:'
         version: 4.2.9
       '@libp2p/crypto':
-        specifier: 5.1.24
+        specifier: 'catalog:'
         version: 5.1.24
       '@libp2p/dcutr':
-        specifier: ^3.0.24
+        specifier: 'catalog:'
         version: 3.0.24
       '@libp2p/gossipsub':
         specifier: 16.1.0
         version: 16.1.0
       '@libp2p/identify':
-        specifier: ^4.1.10
+        specifier: 'catalog:'
         version: 4.1.10
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/pubsub-peer-discovery':
-        specifier: ^12.0.0
+        specifier: 'catalog:'
         version: 12.0.0
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
@@ -2466,7 +2520,7 @@ importers:
   packages/todo:
     dependencies:
       '@orbitdb/core':
-        specifier: ^4.0.0
+        specifier: 'catalog:'
         version: 4.0.0(patch_hash=ixw4feeafz2wcj2ld4uyrs6vk4)
       vitest:
         specifier: ^3.2.3
@@ -2508,13 +2562,13 @@ importers:
         specifier: 0.7.0
         version: 0.7.0(@playwright/test@1.61.1)(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/ping':
-        specifier: ^3.1.9
+        specifier: 'catalog:'
         version: 3.1.9
       '@libp2p/webrtc':
-        specifier: ^6.0.27
+        specifier: 'catalog:'
         version: 6.0.27(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
       '@libp2p/websockets':
-        specifier: ^10.1.17
+        specifier: 'catalog:'
         version: 10.1.17
       '@multiformats/multiaddr':
         specifier: ^13.0.3
@@ -2526,7 +2580,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/net
       libp2p:
-        specifier: ^3.3.6
+        specifier: 'catalog:'
         version: 3.3.6
       viem:
         specifier: 2.53.1
