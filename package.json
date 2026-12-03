@@ -20,18 +20,18 @@
 	"pnpm": {
 		"overrides": {
 			"@ipshipyard/node-datachannel": "npm:node-datachannel@0.29.0",
-			"@le-space/orbitdb-identity-provider-webauthn-did": "0.14.0",
+			"@le-space/orbitdb-identity-provider-webauthn-did": "0.14.1",
 			"@libp2p/gossipsub": "16.1.0",
-			"orbitdb-relay>@orbitdb/core": "4.0.0",
+			"orbitdb-relay>@orbitdb/core": "4.0.2",
 			"react": "19.2.6",
 			"react-dom": "19.2.6",
 			"@libp2p/crypto@<5.1.22": "5.1.24"
 		},
 		"peerDependencyRules": {
 			"allowedVersions": {
-				"@le-space/orbitdb-access-controller-delegated-todo>@le-space/orbitdb-identity-provider-webauthn-did": "0.5.4 || 0.7.0 || 0.8.0 || 0.10.0 || 0.11.0 || 0.12.2 || 0.14.0",
-				"@le-space/passkey-wallet>@le-space/orbitdb-identity-provider-webauthn-did": "0.8.0 || 0.11.0 || 0.12.2 || 0.14.0",
-				"@le-space/orbitdb-access-controller-delegated-todo>@orbitdb/core": "4.0.0"
+				"@le-space/orbitdb-access-controller-delegated-todo>@le-space/orbitdb-identity-provider-webauthn-did": "0.5.4 || 0.7.0 || 0.8.0 || 0.10.0 || 0.11.0 || 0.12.2 || 0.14.0 || 0.14.1",
+				"@le-space/passkey-wallet>@le-space/orbitdb-identity-provider-webauthn-did": "0.8.0 || 0.11.0 || 0.12.2 || 0.14.0 || 0.14.1",
+				"@le-space/orbitdb-access-controller-delegated-todo>@orbitdb/core": "4.0.2"
 			}
 		},
 		"onlyBuiltDependencies": [
@@ -39,7 +39,7 @@
 			"node-datachannel"
 		],
 		"patchedDependencies": {
-			"@orbitdb/core@4.0.0": "patches/@orbitdb__core@4.0.0.patch"
+			"@orbitdb/core@4.0.2": "patches/@orbitdb__core@4.0.2.patch"
 		}
 	}
 }
