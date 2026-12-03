@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickAfterDeploy, pickApps } from './pick-apps.mjs';
+import {
+	appsUsingCatalog,
+	changedCatalogEntries,
+	parseCatalog,
+	pickAfterDeploy,
+	pickApps
+} from './pick-apps.mjs';
 
 const all = ['acl01', 'escrow01', 'main', 'qr01'];
 
@@ -133,4 +139,70 @@ test('after a deploy that linked no domain: nothing, not every chapter that opte
 	// The remote replication rents a VM per chapter; an empty list must not
 	// fall back to "all of them" the way a manual run with no input does.
 	assert.deepEqual(pickAfterDeploy({ deployed: [], eligible: ['collab01', 'main'] }), []);
+});
+
+const WORKSPACE = `packages:
+  - apps/*
+  - packages/*
+
+# One version of the P2P stack.
+catalog:
+  helia: ^7.1.0
+  '@helia/bitswap': ^4.0.6 # escrow01 needs more
+
+  "@libp2p/webrtc": ^6.0.27
+other:
+  not: inside
+`;
+
+test('catalog: the default block, quoted or not, comments and blank lines skipped', () => {
+	assert.deepEqual(parseCatalog(WORKSPACE), {
+		helia: '^7.1.0',
+		'@helia/bitswap': '^4.0.6',
+		'@libp2p/webrtc': '^6.0.27'
+	});
+	assert.deepEqual(parseCatalog('packages:\n  - apps/*\n'), {});
+	assert.deepEqual(parseCatalog(''), {});
+});
+
+test('catalog: an entry raised, added or dropped has moved; one left alone has not', () => {
+	const before = parseCatalog(WORKSPACE);
+	const after = { ...before, '@helia/bitswap': '^4.0.20', libp2p: '^3.3.6' };
+	delete after['@libp2p/webrtc'];
+	assert.deepEqual(changedCatalogEntries(before, after), [
+		'@helia/bitswap',
+		'@libp2p/webrtc',
+		'libp2p'
+	]);
+	assert.deepEqual(changedCatalogEntries(before, before), []);
+});
+
+test('catalog: the apps that take a moved entry from the catalog, not those with their own range', () => {
+	const manifests = {
+		main: { dependencies: { '@helia/bitswap': 'catalog:' } },
+		escrow01: { dependencies: { '@helia/bitswap': '^4.0.20' } },
+		qr01: { devDependencies: { '@helia/bitswap': 'catalog:default' } },
+		acl01: { dependencies: { helia: 'catalog:' } }
+	};
+	assert.deepEqual(appsUsingCatalog({ names: ['@helia/bitswap'], manifests }), ['main', 'qr01']);
+	assert.deepEqual(appsUsingCatalog({ names: [], manifests }), []);
+});
+
+test('deploying: a catalog entry that moved deploys the chapters that take it', () => {
+	// Only pnpm-workspace.yaml and the lockfile change, yet the version every
+	// chapter that names `catalog:` builds with is a different one.
+	const picked = pickApps({
+		changed: ['pnpm-workspace.yaml', 'pnpm-lock.yaml'],
+		all,
+		mode: 'deploy',
+		catalogApps: ['main', 'qr01']
+	});
+	assert.deepEqual(picked.apps, ['main', 'qr01']);
+	assert.deepEqual(picked.mayAffect, ['acl01', 'escrow01']);
+});
+
+test('testing and relay: a catalog change is still everybody’s', () => {
+	const changed = ['pnpm-workspace.yaml', 'pnpm-lock.yaml'];
+	assert.deepEqual(pickApps({ changed, all, catalogApps: ['main'] }).apps, all);
+	assert.deepEqual(pickApps({ changed, all, mode: 'relay', catalogApps: ['main'] }).apps, all);
 });

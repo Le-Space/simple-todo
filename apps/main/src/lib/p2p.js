@@ -134,18 +134,32 @@ function createHeliaWithLibp2p(libp2pNode, stores = {}) {
 	// survive as unreferenced bytes. What this line changes is whether the
 	// gateway block broker is wired into the node, not what the bundler emits.
 	return withBitswap(
-		withLibp2p(
-			createHeliaLight({
-				codecs: [dagCbor, dagJson, json],
-				hashers: [sha512],
-				// Omitted when the user chose in-memory: helia then falls back to
-				// MemoryBlockstore/MemoryDatastore, which is the behaviour this app
-				// has always had. Passing `undefined` explicitly would be the same
-				// thing, but spreading keeps the call honest about what was decided.
-				...stores
-			}),
-			libp2pNode
-		)
+		// Typed against @libp2p/interface 3.4.0, which bitswap 4.0.20 brings,
+		// where this libp2p is 3.2.5: the same interface at runtime, a newer
+		// stream type in the declarations (as in escrow01).
+		/** @type {any} */ (
+			withLibp2p(
+				createHeliaLight({
+					codecs: [dagCbor, dagJson, json],
+					hashers: [sha512],
+					// Omitted when the user chose in-memory: helia then falls back to
+					// MemoryBlockstore/MemoryDatastore, which is the behaviour this app
+					// has always had. Passing `undefined` explicitly would be the same
+					// thing, but spreading keeps the call honest about what was decided.
+					...stores
+				}),
+				libp2pNode
+			)
+		),
+		// Over the relay's circuit as well. Two browsers often have nothing else,
+		// and OrbitDB fetches by CID through bitswap what a gossipsub update does
+		// not carry: the signer's identity document, older entries of a log.
+		// Without it a reader with only a circuit to the writer waits for the
+		// relay or a direct connection before it can accept the entry: the
+		// likeliest reason B → A took 8–9 s in passkey01, acl01 and delegation01
+		// on Aleph (2026-11-29). The option reaches the dial and the topology
+		// since 4.0.17 (ipfs/helia#1129); escrow01 has run with it since b4fb493.
+		{ runOnLimitedConnections: true }
 	);
 }
 
