@@ -128,11 +128,20 @@ test.describe('Consent screen', () => {
 		expect(r - Math.max(g, b)).toBeGreaterThan(80);
 
 		await openAdvanced(page);
-		await page.getByTestId('shared-list-mnemonic-input').fill('');
-		await expect.poll(colour).not.toBe(ready);
-		const [wr, wg, wb] = (await colour()).match(/\d+/g).map(Number);
-		// Grey: no channel far from the others.
-		expect(Math.max(wr, wg, wb) - Math.min(wr, wg, wb)).toBeLessThan(30);
+		const field = page.getByTestId('shared-list-mnemonic-input');
+		await field.fill('');
+		// The cause, before its colour: a field that kept its code keeps the button
+		// coral, which reads as a colour that never turned grey.
+		await expect(field).toHaveValue('');
+		// Grey: no channel far from the others. Polled, not read once: the button
+		// has `transition-colors`, so the first colour that differs from coral is
+		// one on the way to grey (spreads of 153 and 82 on CI), not the grey it
+		// settles on.
+		const spread = async () => {
+			const [wr, wg, wb] = (await colour()).match(/\d+/g).map(Number);
+			return Math.max(wr, wg, wb) - Math.min(wr, wg, wb);
+		};
+		await expect.poll(spread).toBeLessThan(30);
 	});
 
 	test('the first screen is the story, three sentences and the button; the rest is on the second', async ({
