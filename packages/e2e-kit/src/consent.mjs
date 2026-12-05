@@ -101,6 +101,13 @@ export async function openAdvanced(page) {
 	if ((await link.count()) > 0 && (await link.isVisible())) {
 		await link.click();
 		await page.getByTestId('consent-settings').waitFor({ state: 'visible' });
+		// Visible is not finished: `showSettings()` shows the section at once and
+		// moves the focus to it one animation frame later. A `fill()` that starts
+		// in between loses its text, because Playwright selects the field and
+		// sends the keys in two steps, and the keys then go to the section (CI run
+		// 47308574655: the field kept its share code). A frame of our own, asked
+		// for now, runs after the dialog's.
+		await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
 	}
 }
 

@@ -128,10 +128,15 @@ test.describe('Consent screen', () => {
 		expect(r - Math.max(g, b)).toBeGreaterThan(80);
 
 		await openAdvanced(page);
-		await page.getByTestId('shared-list-mnemonic-input').fill('');
+		const field = page.getByTestId('shared-list-mnemonic-input');
+		await field.fill('');
+		// The cause, before its colour: a field that kept its code keeps the button
+		// coral, which reads as a colour that never turned grey.
+		await expect(field).toHaveValue('');
 		// Grey: no channel far from the others. Polled, not read once: the button
 		// has `transition-colors`, so the first colour that differs from coral is
-		// one on the way to grey (a spread of 153 on CI), not the grey it settles on.
+		// one on the way to grey (spreads of 153 and 82 on CI), not the grey it
+		// settles on.
 		const spread = async () => {
 			const [wr, wg, wb] = (await colour()).match(/\d+/g).map(Number);
 			return Math.max(wr, wg, wb) - Math.min(wr, wg, wb);
