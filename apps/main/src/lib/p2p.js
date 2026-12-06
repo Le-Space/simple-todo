@@ -151,15 +151,18 @@ function createHeliaWithLibp2p(libp2pNode, stores = {}) {
 				libp2pNode
 			)
 		),
-		// Over the relay's circuit as well. Two browsers often have nothing else,
-		// and OrbitDB fetches by CID through bitswap what a gossipsub update does
-		// not carry: the signer's identity document, older entries of a log.
-		// Without it a reader with only a circuit to the writer waits for the
-		// relay or a direct connection before it can accept the entry: the
-		// likeliest reason B → A took 8–9 s in passkey01, acl01 and delegation01
-		// on Aleph (2026-11-29). The option reaches the dial and the topology
-		// since 4.0.17 (ipfs/helia#1129); escrow01 has run with it since b4fb493.
-		{ runOnLimitedConnections: true }
+		// Not over the relay's circuit, on purpose, although bitswap can since
+		// 4.0.17 (ipfs/helia#1129). libp2p's `dialProtocol` never uses a limited
+		// connection that is already there (libp2p/js-libp2p#3698): to a browser
+		// reachable only through the circuit, each bitswap send starts a dial of
+		// its own, or joins the WebRTC upgrade under way, and waits for it until
+		// the 10 s send timeout. Each new want waits for that round, too, and with
+		// it the signer's identity document that `canAppend` needs before an
+		// entry is accepted -- although the relays, which pin every list, have it.
+		// Measured on passkey01 with two browsers (2026-12-06): with the option on,
+		// one direction took 7.4–11.5 s in each of three runs; off, 2.4–2.9 s. The
+		// gossipsub update itself crossed in under a second either way.
+		{ runOnLimitedConnections: false }
 	);
 }
 

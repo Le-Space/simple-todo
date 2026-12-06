@@ -76,8 +76,8 @@ In this app:
 | | crosses a circuit |
 | --- | --- |
 | gossipsub — `libp2p-config.js` sets `runOnLimitedConnection: true` | **yes** |
-| OrbitDB's heads sync — `dialProtocol(headsSyncAddress)`, flag set **nowhere** in `@orbitdb/core` | no |
-| bitswap — `@helia/bitswap` 4.0.6 sets it on `handle` only and drops it on the dial and the topology (ipfs/helia#1124); 4.0.17 wires `runOnLimitedConnections` to all three (ipfs/helia#1129), off by default. escrow01 runs 4.0.20 with it on; the other chapters still run 4.0.6 without it | escrow01: **yes**; the others: no |
+| OrbitDB's heads sync — `dialProtocol(headsSyncAddress)`, flag set **nowhere** in `@orbitdb/core` 4.0.2, which this repo runs (patched). 4.0.3 sets it on both sides (orbitdb/orbitdb#1269), but see the third trap | no |
+| bitswap — `@helia/bitswap` 4.0.6 sets it on `handle` only and drops it on the dial and the topology (ipfs/helia#1124); 4.0.17 wires `runOnLimitedConnections` to all three (ipfs/helia#1129), off by default. Every chapter runs 4.0.20; escrow01 turns it on, the others turn it off on purpose (third trap) | escrow01: in principle; the others: no |
 
 ### Why replication appears to work anyway
 
@@ -105,7 +105,7 @@ What does **not** work is the browser-to-browser case with no direct path and no
 relay holding the data: OrbitDB's join-time heads exchange is refused, and older
 entries fetched by CID go through bitswap, which is refused too.
 
-### Two traps
+### Three traps
 
 **Tell relayed from direct by `connection.limits == null`, never by the
 address.** Measured here, between Alice and Bob:
@@ -132,6 +132,26 @@ per circuit — and that budget covers everything on it. Measured in ablage: 256
 KiB crosses a circuit whose relay grants 1 GiB and does not cross the same
 circuit at library defaults. So the flag decides whether a protocol *may* use a
 circuit; the relay's limits decide how much it can move.
+
+**And `dialProtocol` does not use the circuit that is already there.**
+`findExistingConnection` in libp2p takes only connections with `limits == null`,
+so `dialProtocol(peer, protocol, { runOnLimitedConnection: true })` to a peer
+reached only through a circuit starts a dial of its own — or joins the WebRTC
+upgrade already under way — and waits for it (libp2p/js-libp2p#3698, open).
+Where the peer has nothing but `/p2p-circuit` addresses, as in the Node test of
+orbitdb/orbitdb#1269, that dial is a second circuit and quick. A browser here
+also has `/p2p-circuit/webrtc` addresses, and the dial waits for WebRTC.
+
+Measured on passkey01, two browsers, 2026-12-06: with bitswap's
+`runOnLimitedConnections` on, every send to the other browser waited for that
+dial until the 10 s send timeout, and each new want waits for the round before
+it (`@helia/bitswap` `want-list.js`) — the signer's identity included, though
+the relays had it. One direction took 7.4–11.5 s in each of three runs; with
+the option off, 2.4–2.9 s. The gossipsub update crossed in under a second in both.
+The issue reports that `connection.newStream(protocol, { runOnLimitedConnection:
+true })` on the existing circuit works at once. OrbitDB 4.0.3's heads exchange
+dials through `dialProtocol` too, so it should meet the same wait (read from the
+code, not measured).
 
 **The relay-only case is measured, in `e2e/replication-without-webrtc.spec.js`.**
 Every collaboration spec waits for the connection to become `/webrtc` before
