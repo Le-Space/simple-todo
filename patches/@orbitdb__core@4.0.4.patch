@@ -1,8 +1,8 @@
 diff --git a/src/sync.js b/src/sync.js
-index e256cd350ce8f4e2d23911eed80f95013ffea5f9..25d59123b53effc5383ac775216bdf89278a7013 100644
+index f2db3fc..e6a5cc8 100644
 --- a/src/sync.js
 +++ b/src/sync.js
-@@ -138,11 +138,28 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
+@@ -140,11 +140,28 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
  
    let started = false
  
@@ -31,7 +31,7 @@ index e256cd350ce8f4e2d23911eed80f95013ffea5f9..25d59123b53effc5383ac775216bdf89
    const sendHeads = async (stream) => {
      const heads = await log.heads()
      for (const { hash } of heads) {
-@@ -153,16 +170,48 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
+@@ -155,16 +172,48 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
      }
    }
  
@@ -80,7 +80,7 @@ index e256cd350ce8f4e2d23911eed80f95013ffea5f9..25d59123b53effc5383ac775216bdf89
      }
    }
  
-@@ -175,53 +224,141 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
+@@ -177,55 +226,143 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
          sendHeads(stream).then(() => stream.close())
        ])
      } catch (e) {
@@ -106,7 +106,9 @@ index e256cd350ce8f4e2d23911eed80f95013ffea5f9..25d59123b53effc5383ac775216bdf89
 -        const { signal } = timeoutController
 -        try {
 -          peers.add(peerId)
--          const stream = await libp2p.dialProtocol(remotePeer, headsSyncAddress, { signal })
+-          // Heads are small and fit a circuit relay's limits, so they are
+-          // exchanged before a relayed connection is upgraded to a direct one.
+-          const stream = await libp2p.dialProtocol(remotePeer, headsSyncAddress, { signal, runOnLimitedConnection: true })
 -          await Promise.all([
 -            receiveHeads(peerId, stream),
 -            sendHeads(stream).then(() => stream.close())
@@ -154,7 +156,9 @@ index e256cd350ce8f4e2d23911eed80f95013ffea5f9..25d59123b53effc5383ac775216bdf89
 +    let retry = false
 +    try {
 +      peers.add(peerId)
-+      const stream = await libp2p.dialProtocol(remotePeer, headsSyncAddress, { signal })
++      // Heads are small and fit a circuit relay's limits, so they are
++      // exchanged before a relayed connection is upgraded to a direct one.
++      const stream = await libp2p.dialProtocol(remotePeer, headsSyncAddress, { signal, runOnLimitedConnection: true })
 +      await Promise.all([
 +        receiveHeads(peerId, stream),
 +        sendHeads(stream).then(() => stream.close())
@@ -178,12 +182,11 @@ index e256cd350ce8f4e2d23911eed80f95013ffea5f9..25d59123b53effc5383ac775216bdf89
 +      if (dialing.get(peerId) === timeoutController) {
 +        dialing.delete(peerId)
 +        retryAfterFailure.delete(peerId)
-+      }
+       }
 +      if (timeoutController) {
 +        timeoutController.clear()
-       }
-     }
--    queue.add(task)
++      }
++    }
 +    if (retry) {
 +      startExchange(remotePeer)
 +    }
@@ -219,14 +222,14 @@ index e256cd350ce8f4e2d23911eed80f95013ffea5f9..25d59123b53effc5383ac775216bdf89
 +   *
 +   * Two peers that a relay introduces meet over a limited connection first --
 +   * a circuit the relay carries -- and that is usually where they see each
-+   * other subscribe. The exchange started then cannot succeed: libp2p does not
-+   * open a protocol stream on a limited connection unless the protocol allows
-+   * it, and the heads protocol does not, since the entries the heads point to
-+   * would have to follow by bitswap, which refuses that connection too. So the
-+   * exchange fails, and the direct connection that typically follows a moment
-+   * later (a WebRTC upgrade) brought no new `subscription-change` -- the
-+   * subscription was known already -- and nothing tried again. Entries written
-+   * before the two met were then never exchanged.
++   * other subscribe. The heads themselves may cross that connection, but the
++   * exchange can still fail there: the relay caps how much data and how long
++   * a circuit carries, and the entries the heads point to follow by bitswap,
++   * which does not run on a limited connection. The direct connection that
++   * typically follows a moment later (a WebRTC upgrade) brings no new
++   * `subscription-change` -- the subscription was known already -- so without
++   * this nothing would try again, and entries written before the two met
++   * would never be exchanged.
 +   */
 +  const handleConnectionOpen = (event) => {
 +    const connection = event.detail
@@ -258,11 +261,12 @@ index e256cd350ce8f4e2d23911eed80f95013ffea5f9..25d59123b53effc5383ac775216bdf89
 +      callOff(peerId)
 +      forgetPeer(peerId)
 +      events.emit('leave', peerId)
-+    }
+     }
+-    queue.add(task)
    }
  
    const handleUpdateMessage = async message => {
-@@ -244,7 +381,8 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
+@@ -248,7 +385,8 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
    }
  
    const handlePeerDisconnected = async event => {
@@ -272,7 +276,7 @@ index e256cd350ce8f4e2d23911eed80f95013ffea5f9..25d59123b53effc5383ac775216bdf89
    }
  
    /**
-@@ -276,7 +414,12 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
+@@ -280,7 +418,12 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
        await libp2p.unhandle(headsSyncAddress)
        await pubsub.unsubscribe(address)
        libp2p.removeEventListener('peer:disconnect', handlePeerDisconnected)
@@ -285,19 +289,18 @@ index e256cd350ce8f4e2d23911eed80f95013ffea5f9..25d59123b53effc5383ac775216bdf89
      }
    }
  
-@@ -290,13 +433,26 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
-     if (!started) {
-       pubsub.addEventListener('subscription-change', handlePeerSubscribed)
-       pubsub.addEventListener('message', handleUpdateMessage)
-+      // Exchange head entries with peers when connected. Registered before
-+      // subscribing: a peer that sees the subscription dials at once, and a
-+      // dial that meets no handler is dropped as "does not have this database"
-+      // and never retried.
-+      await libp2p.handle(headsSyncAddress, handleReceiveHeads)
-       // Subscribe to the pubsub channel for this database through which updates are sent
-       await pubsub.subscribe(address)
--      // Exchange head entries with peers when connected
--      await libp2p.handle(headsSyncAddress, handleReceiveHeads)
+@@ -301,7 +444,8 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
+         throw new Error('Syncing databases needs a started IPFS instance. Start it with await ipfs.start(), or open the database with { sync: false }.')
+       }
+       try {
+-        // Exchange heads with peers. Registered first: it throws if this node already syncs this database
++        // Exchange heads with peers. Registered first: it throws if this node already syncs this database,
++        // and a peer that sees the subscription dials at once, so the handler must already be there
+         await libp2p.handle(headsSyncAddress, handleReceiveHeads, { runOnLimitedConnection: true })
+         pubsub.addEventListener('subscription-change', handlePeerSubscribed)
+         pubsub.addEventListener('message', handleUpdateMessage)
+@@ -319,7 +463,17 @@ const Sync = async ({ ipfs, log, events, onSynced, start, timeout }) => {
+       }
        // Remove disconnected peers from `peers`, as otherwise they will not resync heads on reconnection
        libp2p.addEventListener('peer:disconnect', handlePeerDisconnected)
 +      // Try a subscriber again once a connection the exchange can use opens.
