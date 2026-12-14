@@ -26,6 +26,10 @@ what Zama's v0.14 changes about it and what we do next:
 [apps/escrow01/docs/keys.md](apps/escrow01/docs/keys.md)
 ([Deutsch](apps/escrow01/docs/keys.de.md)).
 
+**What a chapter protects, and what it does not.** `main` is a public notice board; each
+later chapter closes one gap and leaves others open. Chapter by chapter —
+[docs/threat-model.md](docs/threat-model.md).
+
 **Passkeys on Android without Google Play Services** (GrapheneOS): which
 credential provider gives the passkey its PRF, and what the chapters do without
 it — [docs/grapheneos.md](docs/grapheneos.md).
