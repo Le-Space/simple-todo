@@ -142,7 +142,9 @@ async function addVirtualAuthenticator(page) {
 async function openReadyApp(page) {
 	const runId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 	await page.goto(testUrl);
-	await passConsent(page, { identity: 'create', label: `User ${runId}` });
+	// Kept in this browser: what these read is the key cache in local storage,
+	// and in memory mode it lives in the tab instead, so there is nothing to read.
+	await passConsent(page, { identity: 'create', label: `User ${runId}`, persistent: true });
 	await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
 }
 
