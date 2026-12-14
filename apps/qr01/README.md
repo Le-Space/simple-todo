@@ -101,9 +101,9 @@ A tutorial chapter — the fifth. Each one adds a single idea to the one before 
   A passkey becomes a DID. A secp256k1 key signs your entries; it is kept unencrypted in this browser, so once it is set up nothing asks for the passkey again.
 - **Present, and deliberately off** — `@le-space/iso-webauthn-varsig@0.3.0` _(not used)_  
   The stricter variant asks for the passkey on every single write. It ships with the identity provider, and this chapter does not switch it on — which is why it appears in the lockfile and nowhere in the code.
-- **Who may write** — `@orbitdb/core@^4.0.2`  
+- **Who may write** — `@orbitdb/core@^4.0.4`  
   A list is opened with write access for its owner alone. The other side replicates it and reads it, and cannot add a line.
-- **The list itself** — `@orbitdb/core@^4.0.2`  
+- **The list itself** — `@orbitdb/core@^4.0.4`  
   A keyvalue store whose address is the hash of its own manifest. That is what makes an address impossible to guess, and therefore worth handing over.
 - **Where it survives** — `helia@^7.1.0`, `blockstore-idb@^4.0.1`, `datastore-idb@^5.0.1`  
   Blocks and index live in this browser's IndexedDB. With no relay to fetch them back from, they have to be on the device or the list is gone at the next reload.
