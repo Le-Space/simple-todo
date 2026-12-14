@@ -30,7 +30,10 @@
 //
 // What that does not change: any script running on this page while a list is
 // open can still *use* the sealing key, as it can use the device pair, and a
-// list key in use is in this page's memory.
+// list key in use is in this page's memory. And without PRF, a copy of the
+// browser profile still opens the cache: the sealing key is kept in that
+// profile's IndexedDB, and a browser that loads the copy can use it. Only with
+// PRF does a copy hold nothing that opens it.
 //
 // The format is `{"v":2,"sealed":{"<kid>":"<base64 nonce + ciphertext>"}}`,
 // one sealed copy per identity that kept keys for this list here. `kid` names
