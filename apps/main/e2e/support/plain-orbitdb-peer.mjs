@@ -14,7 +14,8 @@
  *
  * Started by a spec, not by the suite. It binds 127.0.0.1 on ports the system
  * picks, prints one `READY {json}` line, and answers `GET /state` with what it
- * holds.
+ * holds. With `--no-circuits` it relays no circuits, so the browsers cannot
+ * reach each other through it.
  */
 import http from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -45,6 +46,8 @@ const TOPICS = (process.env.PEER_PUBSUB_TOPICS || 'todo._peer-discovery._p2p._pu
 	.map((topic) => topic.trim())
 	.filter(Boolean);
 
+const RELAYS_CIRCUITS = !process.argv.includes('--no-circuits');
+
 const directory = await mkdtemp(join(tmpdir(), 'plain-orbitdb-peer-'));
 
 const libp2p = await createLibp2p({
@@ -61,13 +64,17 @@ const libp2p = await createLibp2p({
 		// Limits stay on, so a circuit between the browsers is a limited
 		// connection - the case a relayed connection is in the field. They are
 		// generous so that it does not close during a test.
-		relay: circuitRelayServer({
-			reservations: {
-				maxReservations: 100,
-				defaultDataLimit: BigInt(1024 * 1024 * 1024),
-				defaultDurationLimit: 20 * 60 * 1000
-			}
-		}),
+		...(RELAYS_CIRCUITS
+			? {
+					relay: circuitRelayServer({
+						reservations: {
+							maxReservations: 100,
+							defaultDataLimit: BigInt(1024 * 1024 * 1024),
+							defaultDurationLimit: 20 * 60 * 1000
+						}
+					})
+				}
+			: {}),
 		pubsub: gossipsub({
 			allowPublishToZeroTopicPeers: true,
 			// Every browser arrives from 127.0.0.1; without this, gossipsub's
