@@ -54,6 +54,12 @@ test.describe('an encrypted private list (#277)', () => {
 		expect(
 			await page.evaluate((n) => localStorage.getItem(`privacy01.dbKey.${n}`), listName)
 		).toBeNull();
+		// And it is sealed (#205): one copy under this identity's own key, and no
+		// list key in the clear.
+		const record = JSON.parse(/** @type {string} */ (stored));
+		expect(record.v).toBe(2);
+		expect(record.keys).toBeUndefined();
+		expect(Object.values(record.sealed)).toEqual([expect.any(String)]);
 
 		// Written and read back through the encryptor. A broken round trip does
 		// not show a wrong todo here, it shows none: `entry.js` throws
