@@ -45,9 +45,13 @@ import {
  * the preview server and that peer and nothing else
  * (`support/isolated-browsers.mjs` says why that has to be an allowlist).
  *
- * WebRTC is off, so if the browsers meet each other at all it is over a circuit
- * through the peer - a limited connection, on which the heads protocol is
- * refused. The peer is the only route the entry has.
+ * **The browsers cannot reach each other.** WebRTC is off, and the peer is
+ * started with `--no-circuits`, so the peer is the only route the entry has.
+ * It used to relay circuits, on the grounds that the heads protocol is refused
+ * on a limited connection. Since `@orbitdb/core` 4.0.3 it is not
+ * (orbitdb/orbitdb#1269): measured on 4.0.4 without the patch, Bob got the
+ * entry straight from Alice over that circuit, and the spec passed without the
+ * fix it is there to prove.
  */
 
 /** How long Bob may take once the peer holds the entry. */
@@ -57,7 +61,7 @@ test.describe('heads learnt by exchange', () => {
 	test('reach a reader through a plain OrbitDB peer', async ({ browser }) => {
 		test.setTimeout(timeout * 4);
 
-		const peer = await startHelper('plain-orbitdb-peer.mjs');
+		const peer = await startHelper('plain-orbitdb-peer.mjs', ['--no-circuits']);
 		const aliceContext = await isolatedContext(browser, [wsPort(peer.multiaddr)]);
 		const bobContext = await isolatedContext(browser, [wsPort(peer.multiaddr)]);
 		const t0 = Date.now();
@@ -174,12 +178,9 @@ test.describe('heads learnt by exchange', () => {
 				bobEvents.filter((event) => event.event === 'close' && event.peer === peer.peerId),
 				"Bob's connection to the peer closed during the run, so a fresh exchange could have carried the entry"
 			).toEqual([]);
-			// An unlimited connection between the browsers would let them exchange
-			// heads directly, which is another gap than this one.
-			expect(
-				between.filter((connection) => !connection.limited),
-				'the browsers reached each other directly'
-			).toEqual([]);
+			// Any connection between the browsers, a circuit included, would let
+			// them exchange heads directly, which is another path than this one.
+			expect(between, 'the browsers reached each other').toEqual([]);
 
 			expect(arrived, 'the reader never got the entry the peer learnt through the exchange').toBe(
 				true
