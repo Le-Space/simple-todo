@@ -76,7 +76,7 @@ In this app:
 | | crosses a circuit |
 | --- | --- |
 | gossipsub — `libp2p-config.js` sets `runOnLimitedConnection: true` | **yes** |
-| OrbitDB's heads sync — `dialProtocol(headsSyncAddress)`, flag set **nowhere** in `@orbitdb/core` 4.0.2, which this repo runs (patched). 4.0.3 sets it on both sides (orbitdb/orbitdb#1269), but see the third trap | no |
+| OrbitDB's heads sync — `dialProtocol(headsSyncAddress)`. `@orbitdb/core` 4.0.4, which this repo runs (patched), sets the flag on both sides (orbitdb/orbitdb#1269); up to 4.0.2 it was set nowhere. The heads cross, but an entry behind a head is kept only once the signer's identity document has come, and bitswap does not bring it over a circuit (next row), so the join waits for the 30 s block timeout and gives up. The patch runs the exchange again when an unlimited connection opens (orbitdb/orbitdb#1260); after a late one, the entry can still come up to 30 s late (#203). See also the third trap | the heads: yes; the entries behind them: only where bitswap crosses |
 | bitswap — `@helia/bitswap` 4.0.6 sets it on `handle` only and drops it on the dial and the topology (ipfs/helia#1124); 4.0.17 wires `runOnLimitedConnections` to all three (ipfs/helia#1129), off by default. Every chapter runs 4.0.20; escrow01 turns it on, the others turn it off on purpose (third trap) | escrow01: in principle; the others: no |
 
 ### Why replication appears to work anyway
@@ -102,8 +102,10 @@ account directory on 2026-11-26: with bitswap 4.0.6 the entry arrived six
 times and was refused six times (`LoadBlockFailedError`).
 
 What does **not** work is the browser-to-browser case with no direct path and no
-relay holding the data: OrbitDB's join-time heads exchange is refused, and older
-entries fetched by CID go through bitswap, which is refused too.
+relay holding the data: OrbitDB's join-time heads exchange crosses since 4.0.4,
+but the entries it points to and the signer's identity document are fetched by
+CID through bitswap, which is refused (escrow01 aside), so the join gives up
+after 30 s.
 
 ### Three traps
 
