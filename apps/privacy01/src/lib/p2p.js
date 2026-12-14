@@ -34,6 +34,7 @@ import { createMemoryIdentities } from '@simple-todo/todo/memory-identities.js';
 import { seedRestoredSigningKey } from '@simple-todo/todo/restored-signing-key.js';
 import { SIGNING_KEY_TYPE, readSessionPrfOutput } from './passkey-identity.js';
 import { setUpDeviceKeys } from './device-keys.js';
+import { setUpListKeyCache } from './database-keys.js';
 import { keepLogsWhereTheChoiceSays } from '@simple-todo/todo/keep-logs-in-memory.js';
 import { forgetByPrefix, recall, remember } from '@simple-todo/todo/browser-memory.js';
 import {
@@ -390,7 +391,7 @@ async function createOrbitDBInstance(heliaNode) {
 		// No passkey, no PRF: the encryption pair is the one kept in this browser
 		// (./device-keys.js), settled when key sharing first asks for it.
 		deviceKeySourceStore.set('browser');
-		return keepLogsWhereTheChoiceSays(
+		const anonymous = keepLogsWhereTheChoiceSays(
 			await createOrbitDB({
 				ipfs: heliaNode,
 				id: getOrCreateOrbitDBIdentityId(),
@@ -403,6 +404,10 @@ async function createOrbitDBInstance(heliaNode) {
 					: { identities: await createMemoryIdentities(heliaNode) })
 			})
 		);
+		// No PRF either for the cached list keys: they are sealed under a key
+		// kept in this browser (./database-keys.js).
+		await setUpListKeyCache(anonymous.identity.id);
+		return anonymous;
 	}
 
 	// Identity proofs in the first format are refused (provider 0.14.0,
@@ -471,8 +476,12 @@ async function createOrbitDBInstance(heliaNode) {
 			keystore: identities.keystore
 		});
 		deviceKeySourceStore.set(source);
+		// And the key the cached list keys are sealed under, from the same output
+		// under a label of its own (./database-keys.js). Awaited: the output is
+		// wiped below.
+		await setUpListKeyCache(identity.id, { prfOutput });
 	} finally {
-		// Both keys are derived; the secret they came from is not kept.
+		// The keys are derived; the secret they came from is not kept.
 		prfOutput?.fill(0);
 	}
 	// The provider files a proof under `webauthn-identity-proof:…` in

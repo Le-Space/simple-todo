@@ -320,7 +320,7 @@ async function refreshActiveKeysOnce() {
 	if (get(todoDBStore) !== database) return;
 
 	if (keyring.addAll(found) > 0) {
-		rememberKeys(address, keyring);
+		await rememberKeys(address, keyring);
 		if (!isSealedDatabase(database)) {
 			// Reopened sealed. That open asks for this again, and the copies
 			// below are written then, against the database that is open.
@@ -445,7 +445,7 @@ export async function rotateActiveListKey(removedDid) {
 		{ directory: keyDirectory, store: sharedKeys },
 		{ listAddress: address, keyring, recipients: [...recipients], own }
 	);
-	rememberKeys(address, keyring);
+	await rememberKeys(address, keyring);
 
 	return {
 		rotated: true,

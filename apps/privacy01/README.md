@@ -114,11 +114,16 @@ Stated plainly, because encryption invites more confidence than it earns:
   it has already replicated. Only what is written afterwards is out of its
   reach. A member who has not received the new key yet may still write under
   the old one for a moment, and that entry is readable to the removed DID too.
-- **The list keys are cached in local storage in the clear**, no better
-  protected than anything else in the browser. The encryption key pair is not
-  stored when the passkey has PRF; it is derived from the PRF output each
-  session. Without PRF it is stored in IndexedDB as a key that cannot be
-  exported — usable by any script on the page, readable by none.
+- **A script on the page can still use the keys.** The list keys are cached
+  in local storage, sealed with AES-GCM under a key of the identity's own
+  (#205): with PRF it is derived from the PRF output each session and stored
+  nowhere, like the encryption key pair; without PRF both are kept in IndexedDB
+  as keys that cannot be exported. With PRF, a copy of the browser profile no
+  longer holds a list key it can read. Without PRF it still does: the sealing
+  key is in that profile's IndexedDB, and a browser that loads the copy can use
+  it. And any script running on the page while a list is open, a browser
+  extension included, can use those keys, and a list key in use sits in the
+  page's memory.
 - **Old copies stay where they are.** The store of copies is an append-only
   log, so a copy sealed to the pair that came from the signing key stays in it.
   Whoever holds the signing key can open those old copies; only keys of a new

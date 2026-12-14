@@ -1,13 +1,20 @@
 import { setPersistentStorageEnabled } from '@simple-todo/todo/storage-mode.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { forgetDatabaseKey, rememberKeys, storedKeys } from './database-keys.js';
+import {
+	forgetDatabaseKey,
+	forgetListKeyCache,
+	rememberKeys,
+	setUpListKeyCache,
+	storedKeys
+} from './database-keys.js';
 import { newKey } from './db-encryption.js';
 import { forgetKeyring, isSealedDatabase, keyringFor, openEncrypted } from './encrypted-open.js';
 import { createKeyring, epochKey } from './keyring.js';
 
 const ADDRESS = '/orbitdb/zdpuTestAddressForEncryptedOpenSpec';
 const OTHER = '/orbitdb/zdpuSomeOtherList';
+const IDENTITY = 'did:key:zEncryptedOpenSpec';
 
 /**
  * An OrbitDB stand-in that records what it was opened with, and — like the
@@ -44,7 +51,7 @@ function fakeOrbitDb(address = ADDRESS) {
 const sealsEntries = (options) => typeof options?.encryption?.data?.encrypt === 'function';
 
 describe('encrypted-open', () => {
-	beforeEach(() => {
+	beforeEach(async () => {
 		// Sealing needs a key that outlives the page, so these cases choose the
 		// storage that keeps one. In memory mode the module opens in the clear on
 		// purpose -- see the case that proves it below (#9).
@@ -53,12 +60,15 @@ describe('encrypted-open', () => {
 			forgetDatabaseKey(address);
 			forgetKeyring(address);
 		}
+		// What p2p.js does once the identity exists (#205).
+		await forgetListKeyCache(IDENTITY);
+		await setUpListKeyCache(IDENTITY);
 	});
 
 	it('opens a list it holds the key for with an encryptor', async () => {
 		const orbitdb = fakeOrbitDb();
 		// As if this device had created it earlier.
-		rememberKeys(ADDRESS, createKeyring([await epochKey(newKey(), 0)]));
+		await rememberKeys(ADDRESS, createKeyring([await epochKey(newKey(), 0)]));
 
 		const database = await openEncrypted(orbitdb, ADDRESS, { type: 'keyvalue' });
 

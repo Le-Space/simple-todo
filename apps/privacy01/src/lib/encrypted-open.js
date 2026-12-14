@@ -104,6 +104,7 @@ export async function openEncrypted(orbitdb, target, options = {}, deps = {}) {
 		// What this browser wrote down before. This, rather than the list
 		// registry, is what decides it: the registry does not survive a reload in
 		// this chapter (see e2e/list-registry.spec.js) while local storage does.
+		// What is kept there is sealed (./database-keys.js).
 		keyring.addAll((await storedKeys(address)) ?? []);
 
 		if (keyring.size === 0) {
@@ -117,7 +118,7 @@ export async function openEncrypted(orbitdb, target, options = {}, deps = {}) {
 
 			// Written down so the next open does not go looking again. Best effort:
 			// a browser without storage still reads this session.
-			rememberKeys(address, keyring);
+			await rememberKeys(address, keyring);
 			await closeQuietly(plain);
 		}
 
@@ -133,7 +134,7 @@ export async function openEncrypted(orbitdb, target, options = {}, deps = {}) {
 	const address = database?.address?.toString?.() ?? '';
 	if (address) {
 		keyrings.set(address, keyring);
-		rememberKeys(address, keyring);
+		await rememberKeys(address, keyring);
 	} else {
 		console.warn('Opened an encrypted list with no address to file its key under.');
 	}

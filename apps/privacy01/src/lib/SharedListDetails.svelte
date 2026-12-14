@@ -1,6 +1,6 @@
 <script>
 	import { createEventDispatcher } from 'svelte';
-	import { storedDatabaseKey } from './database-keys.js';
+	import { hasStoredKeys } from './database-keys.js';
 
 	export let mnemonic = '';
 	export let databaseAddress = '';
@@ -27,7 +27,7 @@
 	$: sealed = (() => {
 		if (!databaseAddress) return false;
 		try {
-			return storedDatabaseKey(databaseAddress) !== null;
+			return hasStoredKeys(databaseAddress);
 		} catch {
 			// A stored key that cannot be read is still a key that exists.
 			return true;
