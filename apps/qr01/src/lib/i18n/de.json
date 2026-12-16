@@ -31,7 +31,9 @@
 		"signedInAs": "Angemeldet als",
 		"passkeyHidden": "Auf diesem Gerät gibt es einen Passkey. Listen, die Sie damit angelegt haben, bleiben verborgen, bis Sie ihn wiederherstellen.",
 		"useOnDevice": "Passkey auf diesem Gerät benutzen",
-		"peerId": "Peer-ID"
+		"peerId": "Peer-ID",
+		"stepCancelled": "Vor der nächsten Passkey-Abfrage angehalten. Geändert hat sich nichts: Mit dem Knopf geht es weiter.",
+		"stepCancelledCreated": "Vor der nächsten Passkey-Abfrage angehalten. Ihr neuer Passkey ist schon angelegt: Melden Sie sich damit an, statt einen weiteren anzulegen."
 	},
 	"list": {
 		"heading": "Ihre Liste",

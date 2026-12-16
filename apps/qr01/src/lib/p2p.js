@@ -362,6 +362,13 @@ async function applyRegistryHandoff(orbitdb) {
 }
 
 /**
+ * The list the last restart set out to open. A restart that failed half-way --
+ * a passkey prompt cancelled after the old node was stopped, say -- leaves no
+ * list open and no name to reopen it by; the next restart opens this one.
+ */
+let lastRestartList = { todoDbAddress: '', todoDbName: '' };
+
+/**
  * Restart libp2p, Helia and OrbitDB with the current transport settings.
  * The active Todo DB address is preserved when one is available.
  *
@@ -406,10 +413,16 @@ export async function restartP2P(options = {}) {
 		}
 	}
 
+	let list = {
+		todoDbAddress: shouldPreserveActiveTodoDb ? activeTodoDbAddress : '',
+		todoDbName: options.todoDbName || currentDatabaseName
+	};
+	if (!list.todoDbAddress && !list.todoDbName) list = lastRestartList;
+	lastRestartList = list;
+
 	await stopP2P();
 	await initializeP2P({
-		todoDbAddress: shouldPreserveActiveTodoDb ? activeTodoDbAddress : '',
-		todoDbName: options.todoDbName || currentDatabaseName,
+		...list,
 		...(Object.prototype.hasOwnProperty.call(options, 'passkeyCredential')
 			? { passkeyCredential: options.passkeyCredential }
 			: {})

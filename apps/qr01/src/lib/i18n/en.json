@@ -31,7 +31,9 @@
 		"signedInAs": "Signed in as",
 		"passkeyHidden": "A passkey exists on this device. Lists you made with it stay hidden until you restore it.",
 		"useOnDevice": "Use the passkey on this device",
-		"peerId": "Peer ID"
+		"peerId": "Peer ID",
+		"stepCancelled": "Stopped before the next passkey prompt. Nothing changed: press the button again to go on.",
+		"stepCancelledCreated": "Stopped before the next passkey prompt. Your new passkey exists already: sign in with it rather than making another."
 	},
 	"list": {
 		"heading": "Your list",
