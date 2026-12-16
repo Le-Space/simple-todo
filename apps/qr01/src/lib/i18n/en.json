@@ -327,7 +327,7 @@
 			"qr": "A code carried from this screen to the other device. The list goes straight from one to the other and leaves this network only if you send the link.",
 			"relayOn": "A relay introduces the two devices to each other. It may hold data briefly so the other device can collect it after this one goes offline.",
 			"relayOff": "No relay is contacted. Without one, the other device has to be reachable from this network.",
-			"passkey": "Your passkey signs what you write, so the other side can see the entries came from you. It stays on this device.",
+			"passkey": "Your passkey signs what you write, so the other side can see the entries came from you. It stays with your authenticator or password manager and never reaches the app or the other side.",
 			"throwaway": "A temporary key for this browser signs your entries. Nobody can attribute them to you, and it is gone when you clear this browser.",
 			"local": "Your lists live in this browser. Clearing it clears them.",
 			"gateway": "The app itself is delivered through a public IPFS gateway, which sees that you loaded it. Running your own Kubo node, or the IPFS Companion extension, fetches it from the network instead — nobody in the middle, and it keeps working if a gateway is down."
