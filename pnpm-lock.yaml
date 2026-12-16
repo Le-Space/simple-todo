@@ -60,7 +60,7 @@ catalogs:
 
 overrides:
   '@ipshipyard/node-datachannel': npm:node-datachannel@0.29.0
-  '@le-space/orbitdb-identity-provider-webauthn-did': 0.14.1
+  '@le-space/orbitdb-identity-provider-webauthn-did': 0.16.0
   '@libp2p/gossipsub': 16.1.0
   orbitdb-relay>@orbitdb/core: 4.0.4
   react: 19.2.6
@@ -113,8 +113,8 @@ importers:
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
       '@le-space/orbitdb-identity-provider-webauthn-did':
-        specifier: 0.14.1
-        version: 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        specifier: 0.16.0
+        version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/ui':
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
@@ -345,8 +345,8 @@ importers:
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
       '@le-space/orbitdb-identity-provider-webauthn-did':
-        specifier: 0.14.1
-        version: 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        specifier: 0.16.0
+        version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/orbitdb-storage-bridge':
         specifier: 0.22.1
         version: 0.22.1(@storacha/client@2.1.4(encoding@0.1.13))(encoding@0.1.13)(lucide-svelte@0.539.0(svelte@5.37.2))(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))(svelte@5.37.2)
@@ -577,8 +577,8 @@ importers:
         specifier: 0.7.0
         version: 0.7.0(typescript@5.9.2)(zod@4.6.5)
       '@le-space/orbitdb-identity-provider-webauthn-did':
-        specifier: 0.14.1
-        version: 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        specifier: 0.16.0
+        version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/ui':
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
@@ -807,10 +807,10 @@ importers:
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
       '@le-space/orbitdb-access-controller-delegated-todo':
         specifier: 0.1.0
-        version: 0.1.0(@le-space/orbitdb-identity-provider-webauthn-did@0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        version: 0.1.0(@le-space/orbitdb-identity-provider-webauthn-did@0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/orbitdb-identity-provider-webauthn-did':
-        specifier: 0.14.1
-        version: 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        specifier: 0.16.0
+        version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/ui':
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
@@ -1042,13 +1042,13 @@ importers:
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
       '@le-space/orbitdb-access-controller-delegated-todo':
         specifier: 0.1.0
-        version: 0.1.0(@le-space/orbitdb-identity-provider-webauthn-did@0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        version: 0.1.0(@le-space/orbitdb-identity-provider-webauthn-did@0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/orbitdb-identity-provider-webauthn-did':
-        specifier: 0.14.1
-        version: 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        specifier: 0.16.0
+        version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/passkey-wallet':
         specifier: 0.3.0
-        version: 0.3.0(@le-space/orbitdb-identity-provider-webauthn-did@0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(viem@2.56.8(typescript@5.9.2)(zod@4.6.5))
+        version: 0.3.0(@le-space/orbitdb-identity-provider-webauthn-did@0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(viem@2.56.8(typescript@5.9.2)(zod@4.6.5))
       '@le-space/ui':
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
@@ -1283,10 +1283,10 @@ importers:
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
       '@le-space/orbitdb-access-controller-delegated-todo':
         specifier: 0.1.0
-        version: 0.1.0(@le-space/orbitdb-identity-provider-webauthn-did@0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        version: 0.1.0(@le-space/orbitdb-identity-provider-webauthn-did@0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/orbitdb-identity-provider-webauthn-did':
-        specifier: 0.14.1
-        version: 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        specifier: 0.16.0
+        version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/ui':
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
@@ -1526,8 +1526,8 @@ importers:
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
       '@le-space/orbitdb-identity-provider-webauthn-did':
-        specifier: 0.14.1
-        version: 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        specifier: 0.16.0
+        version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/ui':
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
@@ -1758,8 +1758,8 @@ importers:
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
       '@le-space/orbitdb-identity-provider-webauthn-did':
-        specifier: 0.14.1
-        version: 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        specifier: 0.16.0
+        version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/ui':
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
@@ -1990,8 +1990,8 @@ importers:
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
       '@le-space/orbitdb-identity-provider-webauthn-did':
-        specifier: 0.14.1
-        version: 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        specifier: 0.16.0
+        version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/ui':
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
@@ -2222,8 +2222,8 @@ importers:
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
       '@le-space/orbitdb-identity-provider-webauthn-did':
-        specifier: 0.14.1
-        version: 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+        specifier: 0.16.0
+        version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/ui':
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
@@ -3383,6 +3383,18 @@ packages:
   '@helia/utils@3.0.6':
     resolution: {integrity: sha512-QEMVKSVc7NnosXmcM1opdw81cLakLJinpr3FTYCylHid+7MmP3/lHs2MSlTAvW6Tff5y/QLMKG+929qDA0zfFA==}
 
+  '@hpke/common@1.13.0':
+    resolution: {integrity: sha512-PqaJR89RWJQmt/WOGuBLrcrtXtEMbWu91XIbxDjKDTDgKvqvhlxOzQ9BAf9a0Q+yqqbTtQ0pK6KUyVi2WMehbA==}
+    engines: {node: '>=16.0.0'}
+
+  '@hpke/core@1.10.1':
+    resolution: {integrity: sha512-VZOk0rHC4vPsbW/fIRz7Q2IviSl0+9dRhP9yi/PmkKVKjj4vZDs1ufkN47twBFLZmiw37YFtTqBrxKAI7dlOrg==}
+    engines: {node: '>=16.0.0'}
+
+  '@hpke/hybridkem-x-wing@0.7.1':
+    resolution: {integrity: sha512-8BdZnfIagg8MFuShruSbVuj7/ujg63eNaRx/EE8dJzMg1keh2Vm8BPAigEu5Zzskgu9zv001yHYdV7PK8K0+aA==}
+    engines: {node: '>=16.0.0'}
+
   '@humanfs/core@0.19.1':
     resolution: {integrity: sha512-5DyQ4+1JEUzejeK1JGICcideyfUbGixgS9jNgex5nqkW+cY7WZhxBigmieN5Qnw9ZosSNVC9KQKyb+GUaGyKUA==}
     engines: {node: '>=18.18.0'}
@@ -3586,11 +3598,11 @@ packages:
   '@le-space/orbitdb-access-controller-delegated-todo@0.1.0':
     resolution: {integrity: sha512-IYqHNFWlwKWRXYXsxbw2pIdwRVe//YP1Y6VWmMkkl/BulOyDAkiV3Xz+CZRVAbyVscVPm5tQtjxb7fdqaLznKg==}
     peerDependencies:
-      '@le-space/orbitdb-identity-provider-webauthn-did': 0.14.1
+      '@le-space/orbitdb-identity-provider-webauthn-did': 0.16.0
       '@orbitdb/core': ^3.0.0
 
-  '@le-space/orbitdb-identity-provider-webauthn-did@0.14.1':
-    resolution: {integrity: sha512-H17UuAwLrKOgdkSXFgnn+qar41NUelLV3aTCFnzH4q5RTEReBvdl5x8/oVFkF2JlKPco26T6cGu4B1rYb2Oiqg==}
+  '@le-space/orbitdb-identity-provider-webauthn-did@0.16.0':
+    resolution: {integrity: sha512-0ZX+yH7ySpd+MENtspkaRrWdvWjYLnZZqHcEQ1KeTO8fBOl2NExlNqrf36GsqiFY1CBxcCOBlFjYA9IVCmu9Mg==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       '@orbitdb/core': ^4.0.2
@@ -3610,7 +3622,7 @@ packages:
     resolution: {integrity: sha512-Xi5/3oOavgjMf2cuOgFITP0495jJQ+w2Y94ypw5ty61TSymaS0j8Cylk7h6wFQm+9nd4w3rEs2Y5Mc+4gTYAJA==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
-      '@le-space/orbitdb-identity-provider-webauthn-did': 0.14.1
+      '@le-space/orbitdb-identity-provider-webauthn-did': 0.16.0
       viem: ^2.56.5
 
   '@le-space/playwright@0.7.0':
@@ -6692,6 +6704,10 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  mlkem@2.7.2:
+    resolution: {integrity: sha512-oXYAlmmosZ2bfe75Hb8zr3Egr3KDH5i0dq3Tlx8bqGwvh4BpGxN1GUFc3zmpl/X+vk4QOh89xmpHbhFrQ+nI3g==}
+    engines: {node: '>=16.0.0'}
+
   module-error@1.0.2:
     resolution: {integrity: sha512-0yuvsqSCv8LbaOKhnsQ/T5JhyFlCYLPXK3U2sgV10zoKQwzs/MyfuQUOZQ1V/6OCOJsK/TRgNVrPuPDqtdMFtA==}
     engines: {node: '>=10'}
@@ -9363,6 +9379,17 @@ snapshots:
       progress-events: 1.1.0
       race-signal: 2.0.0
 
+  '@hpke/common@1.13.0': {}
+
+  '@hpke/core@1.10.1':
+    dependencies:
+      '@hpke/common': 1.13.0
+
+  '@hpke/hybridkem-x-wing@0.7.1':
+    dependencies:
+      '@hpke/common': 1.13.0
+      mlkem: 2.7.2
+
   '@humanfs/core@0.19.1': {}
 
   '@humanfs/node@0.16.6':
@@ -9929,13 +9956,15 @@ snapshots:
       '@orbitdb/core': 4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)
       multiformats: 14.0.8
 
-  '@le-space/orbitdb-access-controller-delegated-todo@0.1.0(@le-space/orbitdb-identity-provider-webauthn-did@0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))':
+  '@le-space/orbitdb-access-controller-delegated-todo@0.1.0(@le-space/orbitdb-identity-provider-webauthn-did@0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))':
     dependencies:
-      '@le-space/orbitdb-identity-provider-webauthn-did': 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+      '@le-space/orbitdb-identity-provider-webauthn-did': 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@orbitdb/core': 4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)
 
-  '@le-space/orbitdb-identity-provider-webauthn-did@0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))':
+  '@le-space/orbitdb-identity-provider-webauthn-did@0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))':
     dependencies:
+      '@hpke/core': 1.10.1
+      '@hpke/hybridkem-x-wing': 0.7.1
       '@ipld/dag-cbor': 10.0.1
       '@ipld/dag-ucan': 3.4.5
       '@le-space/ucanto-principal': 9.1.2
@@ -9986,9 +10015,9 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@le-space/passkey-wallet@0.3.0(@le-space/orbitdb-identity-provider-webauthn-did@0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(viem@2.56.8(typescript@5.9.2)(zod@4.6.5))':
+  '@le-space/passkey-wallet@0.3.0(@le-space/orbitdb-identity-provider-webauthn-did@0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)))(viem@2.56.8(typescript@5.9.2)(zod@4.6.5))':
     dependencies:
-      '@le-space/orbitdb-identity-provider-webauthn-did': 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+      '@le-space/orbitdb-identity-provider-webauthn-did': 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       viem: 2.56.8(typescript@5.9.2)(zod@4.6.5)
 
   '@le-space/playwright@0.7.0(@playwright/test@1.61.1)(typescript@5.9.2)(zod@4.6.5)':
@@ -14766,6 +14795,8 @@ snapshots:
 
   mkdirp@3.0.1: {}
 
+  mlkem@2.7.2: {}
+
   module-error@1.0.2: {}
 
   mortice@3.3.1:
@@ -14983,7 +15014,7 @@ snapshots:
       '@ipld/dag-json': 11.0.0
       '@ipshipyard/libp2p-auto-tls': 2.0.2
       '@le-space/orbitdb-access-controller-decontact': 0.1.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
-      '@le-space/orbitdb-identity-provider-webauthn-did': 0.14.1(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
+      '@le-space/orbitdb-identity-provider-webauthn-did': 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@libp2p/autonat': 3.0.24
       '@libp2p/bootstrap': 12.0.27
       '@libp2p/circuit-relay-v2': 4.2.17
