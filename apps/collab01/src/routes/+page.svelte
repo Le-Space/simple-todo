@@ -14,7 +14,11 @@
 	} from '$lib/db-actions.js';
 	import { formatVersions } from '@simple-todo/todo/build-info.js';
 	import ConsentModal from '@simple-todo/ui/ConsentModal.svelte';
-	import { clauses as consentClauses } from '$lib/consent-clauses.js';
+	import LanguageSwitcher from '@simple-todo/ui/LanguageSwitcher.svelte';
+	// The start dialog's two languages; importing it registers them with the
+	// shared components. The app behind the dialog stays English.
+	import { _ } from '$lib/i18n/index.js';
+	import { clauses as consentClauses, summary as consentSummary } from '$lib/consent-clauses.js';
 	import SocialIcons from '@simple-todo/ui/SocialIcons.svelte';
 	import ThemeToggle from '@simple-todo/ui/ThemeToggle.svelte';
 	import LocalFirstLink from '@simple-todo/ui/LocalFirstLink.svelte';
@@ -90,16 +94,12 @@
 
 	// Modal state
 	let showModal = true;
-	let rememberDecision = false;
 
 	const handleModalClose = async () => {
 		const canonicalMnemonic = normalizeSpanishMnemonic(selectedMnemonic);
 		selectedMnemonic = canonicalMnemonic;
 		try {
 			remember(SPANISH_MNEMONIC_STORAGE_KEY, canonicalMnemonic);
-			if (rememberDecision) {
-				remember(CONSENT_KEY, 'true');
-			}
 		} catch {
 			// ignore storage errors
 		}
@@ -111,6 +111,14 @@
 			}
 			activeMnemonic = canonicalMnemonic;
 			void listLink.openLinked();
+			// The press was the consent. Kept with everything else: "in memory
+			// only" writes nothing (honourStorageChoice), so there the dialog asks
+			// again after a reload, and kept, it does not.
+			try {
+				remember(CONSENT_KEY, 'true');
+			} catch {
+				// ignore storage errors
+			}
 		} catch (err) {
 			showModal = true;
 			error = `Failed to initialize P2P: ${err instanceof Error ? err.message : String(err)}`;
@@ -263,20 +271,27 @@
 <!-- Only render the modal when needed -->
 {#if showModal}
 	<!--
-		The shared dialog, with this chapter's statement. No catalogue here, so
-		the element and the dialog speak their English defaults, and the header
-		slot stays empty: there is no language to switch to.
+		The short form (`summary`): what this chapter is for, three sentences about
+		the data, and one button whose press is the consent. Where the todos are
+		kept and the three words are the dialog's second screen ("Notices and
+		settings"), with the full statement. The dialog has its own small
+		catalogue, English and German ($lib/i18n); the app behind it stays English.
 	-->
 	<ConsentModal
-		title="Collab-Todo"
 		bind:show={showModal}
-		bind:rememberDecision
 		choices={{ storage: storageMode }}
 		clauses={consentClauses}
+		summary={consentSummary}
 		canProceed={mnemonicValid}
 		on:proceed={handleModalClose}
 	>
+		<svelte:fragment slot="header"><LanguageSwitcher /></svelte:fragment>
 		<svelte:fragment slot="before-confirmation">
+			<p class="text-base leading-relaxed text-text" data-testid="consent-promise">
+				{$_('consent.promise')}
+			</p>
+		</svelte:fragment>
+		<svelte:fragment slot="advanced">
 			<StorageModeSelector bind:mode={storageMode} />
 			<SharedListSelector bind:value={selectedMnemonic} />
 		</svelte:fragment>
