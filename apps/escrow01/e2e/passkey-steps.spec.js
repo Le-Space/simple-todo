@@ -158,3 +158,61 @@ test('Escape in the step dialog means "Cancel", and leaves the start dialog open
 	);
 	await expect(page.getByPlaceholder('What needs to be done?')).toBeDisabled();
 });
+
+test('"Cancel" while keeping things: the passkey made is kept, and what is left has no count', async ({
+	page
+}) => {
+	// Kept in this browser -- the default -- the passkey just made is written
+	// down before the stop, but its signing key and the identity's proof are not
+	// made yet. Going on with it takes two prompts where a kept passkey takes
+	// one, and a count of one read "Passkey prompt 2 of 1".
+	test.setTimeout(timeout * 3);
+	await passConsent(page, { persistent: true, identity: 'create', label: 'Kept' });
+	await expect(steps(page).locator('[part=count]')).toHaveText('Passkey prompt 2 of 3', {
+		timeout
+	});
+	await steps(page).getByRole('button', { name: 'Cancel' }).click();
+
+	await waitForConsent(page);
+	await expect(page.getByTestId('consent-proceed')).toHaveText(
+		'Sign in with your passkey and start'
+	);
+	expect((await takeCeremonies(page)).map((ceremony) => ceremony.kind)).toEqual(['create']);
+
+	await page.getByTestId('consent-proceed').click();
+	await expect(steps(page).locator('[part=count]')).toHaveText('Passkey prompt 2', { timeout });
+	await expect(steps(page).getByRole('heading')).toHaveText('Now confirm your identity');
+	await pressContinue(page);
+	await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
+	expect((await takeCeremonies(page)).map((ceremony) => ceremony.kind)).toEqual(['get', 'get']);
+});
+
+test('"Cancel" in a restore says it stopped, not that no passkey was found', async ({ page }) => {
+	// The restore asks twice, and a stop between the two read as "the
+	// authenticator could not answer": the person was told no passkey was
+	// stored, for the one they had just stopped using.
+	test.setTimeout(timeout * 3);
+	await passConsent(page, { persistent: false, identity: 'create', label: 'Twice' });
+	for (const count of ['Passkey prompt 2 of 3', 'Passkey prompt 3 of 3']) {
+		await expect(steps(page).locator('[part=count]')).toHaveText(count, { timeout });
+		await pressContinue(page);
+	}
+	await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
+	await takeCeremonies(page);
+
+	// Memory mode kept nothing: the next start finds the passkey on the authenticator.
+	await page.reload();
+	await waitForConsent(page);
+	await passConsent(page, { persistent: false, identity: 'existing' });
+	await expect(steps(page).locator('[part=count]')).toHaveText('Passkey prompt 2 of 4', {
+		timeout
+	});
+	await expect(steps(page).getByRole('heading')).toHaveText('Once more, the same passkey');
+	await steps(page).getByRole('button', { name: 'Cancel' }).click();
+
+	await waitForConsent(page);
+	const alert = page.getByTestId('consent-error');
+	await expect(alert).toContainText('Stopped before the next passkey prompt');
+	await expect(alert).not.toContainText('No passkey is stored');
+	expect((await takeCeremonies(page)).map((ceremony) => ceremony.kind)).toEqual(['get']);
+});

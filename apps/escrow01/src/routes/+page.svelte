@@ -413,7 +413,7 @@
 			// Numbered when there is a passkey: its later prompts each get a word
 			// on what they are for, and start from the click that answers it.
 			const begin = () => beginWith(from, canonicalMnemonic, wordsChosen);
-			await (prompts === null ? begin() : withPasskeySteps(prompts, begin));
+			await (prompts === null ? begin() : withPasskeySteps(prompts || null, begin));
 		} catch (err) {
 			const reason = err instanceof Error ? err.message : String(err);
 			let message =
