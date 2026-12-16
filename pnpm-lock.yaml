@@ -666,6 +666,9 @@ importers:
       react-dom:
         specifier: 19.2.6
         version: 19.2.6(react@19.2.6)
+      svelte-i18n:
+        specifier: ^4.0.1
+        version: 4.0.1(svelte@5.37.2)
       uint8arrays:
         specifier: ^5.1.0
         version: 5.1.0

@@ -1,0 +1,40 @@
+{
+	"consent": {
+		"title": "Eine Liste, geteilt mit drei Wörtern",
+		"promise": "Wer dieselben drei spanischen Wörter öffnet, schreibt in dieselbe Liste – aus jedem Browser, ohne Konto und ohne einen Server von uns.",
+		"summary": {
+			"open": "Die Liste ist offen und nicht verschlüsselt: Wer die drei Wörter hat, kann sie lesen und hineinschreiben, auch der Relay.",
+			"openTechnical": "Die Liste ist ein OrbitDB-Log mit write: [\"*\"], unverschlüsselt: Wer die drei Wörter hat, repliziert es, liest es und hängt an, auch der Relay.",
+			"relay": "Relays machen Browser miteinander bekannt und behalten unter Umständen eine Kopie der Liste für den nächsten.",
+			"kept": "In diesem Browser behalten, bleiben Ihre Aufgaben nach dem Neuladen da; wer die Website-Daten löscht, verliert sie.",
+			"memory": "Nur im Arbeitsspeicher: Beim Neuladen beginnt alles von vorn, und dieser Dialog fragt erneut."
+		},
+		"clause": {
+			"noServer": "Wir betreiben keinen Server, und nirgends bei uns liegt eine Kopie Ihrer Liste.",
+			"gateway": "Die App selbst kommt über ein öffentliches IPFS-Gateway, das sieht, dass Sie sie geladen haben. Mit einem eigenen Kubo-Knoten oder der IPFS-Companion-Erweiterung holen Sie sie stattdessen direkt aus dem Netz.",
+			"network": "Ihre Aufgaben liegen in diesem Browser und erreichen andere Browser über das Peer-to-Peer-Netz: Relay- und Bootstrap-Knoten machen Geräte miteinander bekannt und behalten unter Umständen eine Kopie der Liste, damit ein anderes Gerät sie später abholen kann.",
+			"sharedList": "Die Liste hinter den drei spanischen Wörtern ist offen und nicht verschlüsselt: Wer die Wörter hat, kann sie lesen und hineinschreiben, auch der Relay. Die Wörter sind ein Weg, sich zu treffen, kein Passwort – schreiben Sie nichts Privates in eine Aufgabe.",
+			"collaboration": "Zusammenarbeiten braucht einen zweiten Browser oder ein zweites Gerät mit derselben App und denselben drei Wörtern.",
+			"storagePersistent": "Sie haben „in diesem Browser behalten“ gewählt: Die Aufgaben bleiben nach dem Neuladen da. Sie liegen unverschlüsselt im Speicher dieses Browsers, und wer ihn löscht, verliert sie.",
+			"storageMemory": "Sie haben „nur im Arbeitsspeicher“ gewählt: Auf diesem Gerät wird nichts abgelegt, und beim Neuladen fängt dieser Browser von vorn an.",
+			"cookies": "Es werden keine Tracking-Cookies verwendet. In diesem Browser behalten, bleibt auch Ihre Entscheidung zu starten, und dieser Dialog kommt nicht wieder; nur im Arbeitsspeicher fragt er erneut."
+		},
+		"storageLegend": "Wo Ihre Aufgaben liegen",
+		"storageMemoryLabel": "Nur im Arbeitsspeicher",
+		"storageMemoryHint": "Die Aufgaben liegen nur im Arbeitsspeicher und sind beim Neuladen weg. Auf diesem Gerät bleibt nichts.",
+		"storagePersistentLabel": "In diesem Browser behalten",
+		"storagePersistentHint": "Die Aufgaben liegen in der IndexedDB des Browsers und überstehen einen Neustart. Verschlüsselt sind sie dort nicht: Wer den Speicher dieses Browsers lesen kann, liest sie mit.",
+		"mnemonicLabel": "Merkwörter der geteilten Liste",
+		"mnemonicHelp": "Geben Sie diese drei spanischen Wörter weiter, um dieselbe öffentlich beschreibbare OrbitDB-Liste zu öffnen. Das ist ein Zugangscode, kein Passwort und kein Schlüssel.",
+		"mnemonicPlaceholder": "luna-camino-verde",
+		"mnemonicSrError": "Bitte genau drei gültige spanische Wörter eingeben.",
+		"mnemonicGenerate": "Neue erzeugen",
+		"mnemonicCopy": "Kopieren",
+		"mnemonicCopied": "Kopiert!",
+		"proceedDisabled": "Drei spanische Wörter eingeben, um fortzufahren",
+		"technical": "Technisch",
+		"simple": "Einfach",
+		"warningHeading": "Noch früh",
+		"warningBody": "Dies ist eine lauffähige Demonstration, kein fertiges Produkt. Es tut, was es sagt, und das Format kann sich noch ändern - bewahren Sie alles, um das es Ihnen leidtäte, also auch woanders auf."
+	}
+}

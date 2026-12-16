@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { takeStorageInventory } from '@simple-todo/e2e-kit/storage-inventory.mjs';
-import { acceptNotice, isConsentOpen, waitForConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { isConsentOpen, openAdvanced, waitForConsent } from '@simple-todo/e2e-kit/consent.mjs';
 
 const timeout = 90000;
 
@@ -17,14 +17,14 @@ const timeout = 90000;
  * databases are created either way, as empty shells, so their existence proves
  * nothing and their contents prove everything.
  *
- * The dialog is the shared one, so the kit's helpers apply. "Don't show this
- * again" is left alone, which keeps the dialog available on reload — what the
- * reload case needs.
+ * The dialog is the shared one, so the kit's helpers apply. In memory mode
+ * the decision is not kept either, so the dialog comes back on reload; kept
+ * in this browser, it does not -- `reopen` takes both.
  */
 
 /** @param {import('@playwright/test').Page} page */
 async function passConsent(page) {
-	await acceptNotice(page);
+	// No tick: the press on the button is the consent.
 	await page.getByTestId('consent-proceed').click();
 	await page.waitForFunction(
 		() => document.querySelector('[data-testid="consent-modal"]')?.isOpen !== true
@@ -33,6 +33,8 @@ async function passConsent(page) {
 async function openWith(page, mode) {
 	await page.goto('/');
 	await waitForConsent(page, { timeout });
+	// The storage choice is on the dialog's second screen.
+	await openAdvanced(page);
 	await page.getByTestId(`storage-mode-${mode}`).check();
 	await passConsent(page);
 	await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
