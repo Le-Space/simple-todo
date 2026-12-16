@@ -20,7 +20,7 @@
 	import { todosStore, addTodo, deleteTodo, toggleTodoComplete } from '$lib/db-actions.js';
 	import ConsentModal from '@simple-todo/ui/ConsentModal.svelte';
 	import StorageModeSelector from '@simple-todo/ui/StorageModeSelector.svelte';
-	import { clauses as consentClauses } from '$lib/consent-clauses.js';
+	import { clauses as consentClauses, summary as consentSummary } from '$lib/consent-clauses.js';
 	import { formatBuildDate } from '@simple-todo/todo/build-info.js';
 	import SocialIcons from '@simple-todo/ui/SocialIcons.svelte';
 	import { _, json } from '$lib/i18n/index.js';
@@ -59,7 +59,6 @@
 
 	// Modal state
 	let showModal = true;
-	let rememberDecision = false;
 
 	// Seeded from storage so the box reflects this browser's existing choice
 	// rather than resetting to the default on every visit.
@@ -82,6 +81,14 @@
 
 	const handleModalClose = async () => {
 		showModal = false;
+		// The dialog opens again over a running app (the "?" in the header), and a
+		// kept decision now starts the app without it. A start from there stops
+		// the node first: it holds the databases a switch to memory has to delete,
+		// and the relay and storage choices are read while a node is built.
+		if (get(initializationStore).isInitialized) {
+			const { stopP2P } = await import('$lib/p2p.js');
+			await stopP2P();
+		}
 		// Written before initializeP2P: createLibp2pConfig reads the choice while
 		// building the node, so persisting it afterwards would start the wrong one.
 		setRelayNetworkEnabled(relayNetworkEnabled);
@@ -104,14 +111,16 @@
 		}
 		setPersistentStorageEnabled(persistentStorageEnabled);
 		try {
-			if (rememberDecision) {
-				remember(CONSENT_KEY, 'true');
-			}
-		} catch {
-			// ignore storage errors
-		}
-		try {
 			await startP2P();
+			// The press was the consent. Kept with everything else: "in memory
+			// only" writes nothing (honourStorageChoice), so there the dialog asks
+			// again after a reload, and kept, it does not. The "?" in the header
+			// brings it back either way.
+			try {
+				remember(CONSENT_KEY, 'true');
+			} catch {
+				// ignore storage errors
+			}
 		} catch (err) {
 			error = `Failed to initialize P2P: ${err instanceof Error ? err.message : String(err)}`;
 			console.error('P2P initialization failed:', err);
@@ -269,13 +278,18 @@
 	<meta name="description" content={$_('app.description')} />
 </svelte:head>
 
-<!-- Only render the modal when needed -->
+<!--
+	The short form (`summary`): what this chapter is for, three sentences about
+	the data, and one button whose press is the consent. Where the todos are
+	kept, the relay switch and the network check are the dialog's second screen
+	("Notices and settings"), with the full statement.
+-->
 {#if showModal}
 	<ConsentModal
 		bind:show={showModal}
-		bind:rememberDecision
 		choices={{ relay: relayNetworkEnabled, persistent: persistentStorageEnabled }}
 		clauses={consentClauses}
+		summary={consentSummary}
 		elementStrings={$json('consent.element')}
 		networkCheck="deferred"
 		version={consentVersion}
@@ -283,6 +297,11 @@
 	>
 		<svelte:fragment slot="header"><LanguageSwitcher /></svelte:fragment>
 		<svelte:fragment slot="before-confirmation">
+			<p class="text-base leading-relaxed text-text" data-testid="consent-promise">
+				{$_('consent.promise')}
+			</p>
+		</svelte:fragment>
+		<svelte:fragment slot="advanced">
 			<!--
 				The storage choice, first among the decisions: it is the only one here
 				that changes what the app does rather than what has been read, and it
@@ -294,7 +313,9 @@
 				libp2p node is built and is read before the node starts. A choice, not
 				an acknowledgement — unticking it is a valid way to continue.
 			-->
-			<label class="mt-4 flex cursor-pointer items-start gap-2 text-sm">
+			<label
+				class="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 text-sm"
+			>
 				<input
 					type="checkbox"
 					bind:checked={relayNetworkEnabled}

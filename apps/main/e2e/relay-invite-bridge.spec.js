@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { acceptNotice, waitForConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { openAdvanced, waitForConsent } from '@simple-todo/e2e-kit/consent.mjs';
 
 /**
  * Three browsers, two ways of meeting, one shared database (#129).
@@ -116,11 +116,9 @@ test.describe('relay and invite meeting at one peer (#129)', () => {
 async function acceptConsent(page, { relayNetwork = true } = {}) {
 	await waitForConsent(page);
 
-	// One gate now, where three acknowledgements used to be. It has a testid, so
-	// the old selector - every checkbox *without* one - matched nothing and left
-	// the button disabled.
-	// The tick lives in the element's shadow tree now.
-	await acceptNotice(page);
+	// No tick: the press on the button is the consent. The relay switch is on
+	// the dialog's second screen.
+	await openAdvanced(page);
 
 	if (!relayNetwork) {
 		await page.getByTestId('consent-relay-network').uncheck();
