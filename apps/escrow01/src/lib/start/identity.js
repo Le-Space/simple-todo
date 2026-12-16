@@ -41,8 +41,12 @@ export function lastStartWasAnonymous() {
  *
  * - a new passkey: three -- the passkey, the PRF output, the identity
  *   signature;
- * - one this device keeps: one -- the PRF output. The identity proof is kept,
- *   so the document is not signed again;
+ * - one this device keeps: usually one -- the PRF output. The identity proof
+ *   is kept, so the document is not signed again. But a start stopped between
+ *   two prompts (the step dialog's "Cancel") after creating a passkey leaves
+ *   it kept and its proof unmade: two prompts then, and a count of one read
+ *   "Passkey prompt 2 of 1". So the count stays open here (0), and a prompt
+ *   that does come says "Passkey prompt 2" without an "of";
  * - one found on the authenticator: four -- two to restore, the PRF output,
  *   the signature. Provider 0.14.0's restore reads the PRF output but does not
  *   hand it out; once it does (orbitdb-identity-provider-webauthn-did#107)
@@ -53,11 +57,11 @@ export function lastStartWasAnonymous() {
  * a word on what it is for.
  *
  * @param {'create' | 'existing' | 'anonymous'} mode
- * @returns {number | null} null without a passkey
+ * @returns {number | null} null without a passkey, 0 for a count left open
  */
 export function passkeyPromptsFor(mode) {
 	if (mode === 'create') return 3;
-	if (mode === 'existing') return hasStoredPasskeyCredential() ? 1 : 4;
+	if (mode === 'existing') return hasStoredPasskeyCredential() ? 0 : 4;
 	return null;
 }
 
