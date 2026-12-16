@@ -2,7 +2,7 @@
  * One account directory per OrbitDB instance (#127).
  *
  * Two callers need the directory now: the Sepolia budget looks up accounts,
- * and sealed lists publish and look up the X25519 key in every build. Each
+ * and sealed lists publish and look up the X-Wing key in every build. Each
  * directory answers newcomers on the database's topic (`serve` in
  * account-directory.js), so two of them on one instance would answer twice and
  * keep two sets of listeners. Both take this one instead.

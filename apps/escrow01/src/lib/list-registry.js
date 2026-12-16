@@ -34,7 +34,7 @@ import { currentReader } from './sealed/session-reader.js';
 const DOMAIN = 'simple-todo/list-registry/v1';
 
 /**
- * `sealedName`: a sealed list's name, sealed to this identity's own X25519 key
+ * `sealedName`: a sealed list's name, sealed to this identity's own X-Wing key
  * (#127, sealed/registry-names.js); `name` is then empty in the registry, and
  * filled in the store when it opens. `nameSealed`: it did not open here.
  *

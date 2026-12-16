@@ -544,11 +544,24 @@ So funktioniert es:
 - **Schlüssel.** `K_L` sind 32 Zufallsbytes pro Liste und Epoche, `K_T` dasselbe pro delegiertem
   Todo und Epoche ([`sealed/key-ring.js`](../src/lib/sealed/key-ring.js)). Neue Einträge kommen unter
   die höchste Epoche, die eine Sitzung hat. Die Schlüssel liegen nur im Arbeitsspeicher des Tabs.
-- **Kopien.** Jede Kopie eines Schlüssels wird für eine lesende Person verpackt: ein ephemeres
-  X25519-Schlüsselpaar, ECDH mit dem öffentlichen Schlüssel der Person, HKDF-SHA-256, dessen Info
-  beide öffentlichen Schlüssel nennt, AES-GCM-256 mit dem Slot der Kopie als Associated Data
-  ([`sealed/key-agreement.js`](../src/lib/sealed/key-agreement.js)). Eine Kopie, die in einen anderen
-  Slot oder zu einer anderen Person verschoben wird, öffnet sich nicht.
+- **Kopien.** Jede Kopie eines Schlüssels wird für eine lesende Person mit HPKE (RFC 9180, Base Mode)
+  versiegelt, mit X-Wing als KEM, das ML-KEM-768 und X25519 verbindet: Wer eine Kopie brechen will,
+  muss beide brechen; eine heute gespeicherte Kopie öffnet also auch später kein Quantencomputer.
+  HKDF-SHA-256, AES-256-GCM, der Zweck als HPKE-`info` und der Slot der Kopie als Associated Data,
+  aus `./vault/handover` des Passkey-Providers
+  ([`sealed/key-agreement.js`](../src/lib/sealed/key-agreement.js), #113). Eine Kopie, die in einen
+  anderen Slot oder zu einer anderen Person verschoben wird, öffnet sich nicht.
+- **Kopien von vor der Umstellung** (`v: 1`) sind nur mit X25519 verpackt: ein ephemeres Paar, ECDH
+  mit dem Schlüssel der Person, HKDF-SHA-256, AES-GCM-256. Sie öffnen weiter, mit dem X25519-Schlüssel
+  der ersten Version, aber so wird nichts mehr versiegelt. Wer noch keinen X-Wing-Schlüssel
+  veröffentlicht hat, bekommt erst dann eine Kopie. Öffnet der Eigentümer eine Liste zum ersten Mal
+  nach der Umstellung, bekommt jeder Schlüssel, dessen aktuelle Epoche noch eine X25519-Kopie hat, eine
+  neue Epoche, für dieselben Personen
+  ([`sealed/list-session.js`](../src/lib/sealed/list-session.js) `keysAfterSwitchToHybrid`); ältere
+  Einträge bleiben, wo sie sind. Hat eine Person eine X-Wing-Kopie eines Schlüssels, wird eine
+  X25519-Kopie derselben oder einer späteren Epoche abgelehnt
+  ([`sealed/key-store.js`](../src/lib/sealed/key-store.js)); ein veralteter oder feindlicher Client
+  kann den Schlüssel also nicht auf dem schwächeren Weg zurückgeben.
 - **Die Schlüsselablage.** Ein `keyvalue` pro Liste, in das nur der Eigentümer schreibt
   ([`sealed/key-store.js`](../src/lib/sealed/key-store.js)), sodass niemand einen Schlüssel
   unterschieben kann (#120). Die Slots heißen `list/<epoch>/<did>` und `task/<todoKey>/<epoch>/<did>`.
@@ -569,24 +582,32 @@ So funktioniert es:
   eigenen Schlüssel.
 - **Der Name der Liste** ist unter `K_L` in der Schlüsselablage versiegelt (`meta/name`), nicht in der
   Liste. Im Listenregister lässt eine versiegelte Liste `name` leer und trägt den Namen, versiegelt
-  für den eigenen X25519-Schlüssel des Eigentümers und an die Adresse der Liste gebunden
+  für den eigenen X-Wing-Schlüssel des Eigentümers und an die Adresse der Liste gebunden
   ([`sealed/registry-names.js`](../src/lib/sealed/registry-names.js)). Adressen, Rollen und Daten im
   Register bleiben lesbar.
-- **Der persönliche Schlüssel** ist `deriveSubkey(prf, 'simple-todo/escrow01/list-key-agreement/v1')`:
-  HKDF-SHA-256 über den PRF-Wert des Passkeys, importiert als privater X25519-Schlüssel, der sich
-  nicht exportieren lässt. Derselbe Passkey ergibt auf jedem Gerät denselben Schlüssel. Seine
-  öffentliche Hälfte steht im Kontoverzeichnis unter der DID, in das nur diese DID schreibt. Dieser
-  Eintrag wird in jedem Build veröffentlicht, nicht nur auf Sepolia
-  ([`chain/account-directory.js`](../src/lib/chain/account-directory.js)).
-- **Ohne PRF**, und für eine Identität ohne Passkey, ist der Schlüssel zufällig und wird als nicht
-  exportierbar erzeugt: mit „In diesem Browser behalten“ in IndexedDB, ohne es im Arbeitsspeicher des
-  Tabs ([`sealed/own-agreement-key.js`](../src/lib/sealed/own-agreement-key.js)). Listen, die für ihn
-  versiegelt sind, öffnen sich nur in diesem Browser; ohne „In diesem Browser behalten“ schließen sie
-  sich mit dem Tab.
+- **Der persönliche Schlüssel** ist `deriveAgreementKey(prf, 'simple-todo/escrow01/list-key-agreement/v2')`:
+  HPKE-`DeriveKeyPair` für X-Wing über HKDF-SHA-256 des PRF-Werts des Passkeys. Derselbe Passkey
+  ergibt auf jedem Gerät denselben Schlüssel. X-Wing läuft in JavaScript, die private Hälfte liegt
+  also im Arbeitsspeicher des Tabs, solange sie gebraucht wird. Die öffentliche Hälfte (1216 Byte)
+  steht im Kontoverzeichnis unter der DID, in das nur diese DID schreibt (`list-key-agreement-v2`).
+  Dieser Eintrag wird in jedem Build veröffentlicht, nicht nur auf Sepolia
+  ([`chain/account-directory.js`](../src/lib/chain/account-directory.js)). Daneben hält der Tab den
+  X25519-Schlüssel der ersten Version, `deriveSubkey(prf, '…/list-key-agreement/v1')`, nicht
+  exportierbar importiert, nur um alte Kopien zu öffnen; sein Verzeichniseintrag wird nicht mehr
+  gelesen.
+- **Ohne PRF**, und für eine Identität ohne Passkey, kommt der Schlüssel aus 32 zufälligen Bytes: mit
+  „In diesem Browser behalten“ liegen sie in IndexedDB, mit AES-GCM versiegelt unter einem Schlüssel,
+  der sich nicht exportieren lässt, ohne es im Arbeitsspeicher des Tabs
+  ([`sealed/own-agreement-key.js`](../src/lib/sealed/own-agreement-key.js)). Anders als der nicht
+  exportierbare X25519-Schlüssel der ersten Version öffnet ihn eine Kopie des Browserprofils, und ein
+  Skript auf der Seite kann den Seed lesen, solange der Schlüssel gebraucht wird. Ein Geräteschlüssel
+  der ersten Version bleibt neben dem neuen, um die für ihn versiegelten Kopien zu öffnen. Listen, die
+  für ihn versiegelt sind, öffnen sich nur in diesem Browser; ohne „In diesem Browser behalten“
+  schließen sie sich mit dem Tab.
 - **Nichts, was der Passkey ableiten kann, wird gespeichert.** Jeder Start mit Passkey liest PRF
   einmal ([`sealed/start-prf.js`](../src/lib/sealed/start-prf.js)). Der OrbitDB-Signaturschlüssel wird
   daraus in einen Keystore im Arbeitsspeicher abgeleitet, in beiden Speichermodi
-  ([keys.de.md](keys.de.md#schlüssel-technisch)), und der X25519-Schlüssel aus demselben Wert, für den
+  ([keys.de.md](keys.de.md#schlüssel-technisch)), und der X-Wing-Schlüssel aus demselben Wert, für den
   Tab gehalten. Der Wert selbst bleibt im Arbeitsspeicher des Tabs, je Credential, damit ein Neustart
   im selben Tab nicht noch einmal fragt. Den unverschlüsselten Keystore, den ein früherer Build in
   IndexedDB hielt, löscht der nächste Start, soweit möglich

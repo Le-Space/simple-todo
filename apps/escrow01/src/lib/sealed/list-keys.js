@@ -5,7 +5,7 @@
  * this reader:
  *
  * - **Creating** a list makes its first key, epoch 0, and the owner wraps it
- *   for herself straight away. Her other devices derive the same X25519 key
+ *   for herself straight away. Her other devices derive the same X-Wing key
  *   from the same passkey, so they open her copy like anyone else's.
  * - **Opening** a list loads every copy addressed to this reader, and loads
  *   again whenever the store changes: a grant arrives while the list is open,
@@ -29,7 +29,14 @@
 import { createKeyRing, LIST_SCOPE, newEpochKey, taskScope } from './key-ring.js';
 import { openValue } from './envelope.js';
 import { META_NAME_KEY, sealForList } from './sealed-list.js';
-import { loadOwnKeys, openKeyStore, putKeyCopy, putListKeyCopy, slotFor } from './key-store.js';
+import {
+	hasClassicCopy,
+	loadOwnKeys,
+	openKeyStore,
+	putKeyCopy,
+	putListKeyCopy,
+	slotFor
+} from './key-store.js';
 import { createNewcomerAnswers } from '../newcomers.js';
 
 /** While a reader holds no key, he joins the store's topic again, which the owner answers. */
@@ -46,8 +53,8 @@ const LOOKUP_DURING_WRITE_MS = 5_000;
  */
 
 /**
- * Who could not be given a key: their DID has no X25519 key in the account
- * directory yet (they have not started the app since #127), so there is
+ * Who could not be given a key: their DID has no X-Wing key in the account
+ * directory yet (they have not started the app since #113), so there is
  * nothing to wrap for. The owner's session gives it to them later
  * (`ensureGranted`).
  *
@@ -70,6 +77,9 @@ const LOOKUP_DURING_WRITE_MS = 5_000;
  *   copy later (`ensureTaskGranted`)
  * @property {(scopeId: string, readers: string[]) => Promise<Rotation>} rotate
  *   a new epoch of one key, for the owner and `readers`
+ * @property {(scopeId: string, readers: string[]) => Promise<Rotation | null>} retireClassic
+ *   a new epoch of one key, for the owner and `readers`, when the current
+ *   epoch's key went out by X25519 (#113); null when it did not
  * @property {(did: string, options?: { timeoutMs?: number }) => Promise<string[]>} ensureGranted
  *   write the copies a writer is missing; the slots written
  * @property {(todoKey: string, did: string, options?: { timeoutMs?: number }) => Promise<string[]>} ensureTaskGranted
@@ -265,6 +275,14 @@ function listKeys({ orbitdb, store, ring, own, ownerDid, lookupPublicKey }) {
 
 		async rotate(scopeId, readers) {
 			assertOwner();
+			const { recipients, missing } = await recipientsFor(readers);
+			return { epoch: await nextEpoch(scopeId, recipients), missing };
+		},
+
+		async retireClassic(scopeId, readers) {
+			assertOwner();
+			const current = ring.current(scopeId);
+			if (!current || !(await hasClassicCopy(store, scopeId, current.epoch))) return null;
 			const { recipients, missing } = await recipientsFor(readers);
 			return { epoch: await nextEpoch(scopeId, recipients), missing };
 		},

@@ -3,7 +3,7 @@
  *
  * User decision, 26.11.2026: as much as possible sealed, and a reload asks for
  * a touch. So nothing the passkey can derive again is written down: not the
- * OrbitDB signing key, not the X25519 key for sealed lists. Every start reads
+ * OrbitDB signing key, not the X-Wing key for sealed lists. Every start reads
  * the passkey's PRF output once, behind the click that starts, and both keys
  * come from that one answer (p2p.js hands it to the identity provider as
  * `prfOutput`; ./own-agreement-key.js derives the list key from it).

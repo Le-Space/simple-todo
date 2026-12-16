@@ -21,6 +21,7 @@ import { translate } from './i18n/index.js';
 import {
 	actionTextToWrite,
 	createSealedList,
+	keysAfterSwitchToHybrid,
 	keysAfterWriterLeft,
 	keysForList,
 	keysForNewWriter,
@@ -1233,12 +1234,17 @@ function keepGranting(keys, attempt) {
  * #127: the copies the writers of a sealed list are missing, written by its
  * owner's session. Best effort, in the background.
  *
+ * First, once after the switch to X-Wing (#113): a new epoch wherever the
+ * current one's key went out by X25519 (`keysAfterSwitchToHybrid`).
+ *
  * @param {TodoDatabase} todoDB
  * @param {import('./sealed/list-keys.js').ListKeys} keys
  */
 async function giveMissingKeys(todoDB, keys) {
 	try {
-		for (const did of await writersOf(todoDB)) await keys.ensureGranted(did);
+		const writers = await writersOf(todoDB);
+		await keysAfterSwitchToHybrid(keys, { writers, handedOver: handedOverTodos() });
+		for (const did of writers) await keys.ensureGranted(did);
 		for (const todo of get(todosStore)) {
 			const delegateDid = todo.delegation?.delegateDid;
 			if (delegateDid && !todo.delegation?.revokedAt) {
@@ -1278,13 +1284,17 @@ export async function rotateKeysWithout(did) {
 	const todoDB = get(todoDBStore);
 	if (!activeKeys || !todoDB) return 'not-sealed';
 	const writers = (await writersOf(todoDB)).filter((writer) => writer !== did);
-	const handedOver = get(todosStore)
+	return keysAfterWriterLeft(activeKeys, { writers, handedOver: handedOverTodos() });
+}
+
+/** Each todo of the open list that is handed to someone, and to whom. */
+function handedOverTodos() {
+	return get(todosStore)
 		.filter((todo) => todo.delegation?.delegateDid && !todo.delegation.revokedAt)
 		.map((todo) => ({
 			key: todo.key,
 			delegateDid: /** @type {string} */ (todo.delegation?.delegateDid)
 		}));
-	return keysAfterWriterLeft(activeKeys, { writers, handedOver });
 }
 
 // Delete the current database

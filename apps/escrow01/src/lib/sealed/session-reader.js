@@ -1,6 +1,6 @@
 /**
  * Who reads sealed lists in this session (#127): the identity's DID and its
- * X25519 key (./own-agreement-key.js).
+ * X-Wing key (./own-agreement-key.js).
  *
  * p2p.js sets it once OrbitDB has its identity and clears it when the network
  * stops. The list code takes it from here rather than deriving a key of its
