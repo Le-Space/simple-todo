@@ -1,5 +1,13 @@
 <script>
-	import { _ } from '$lib/i18n/index.js';
+	import { onMount } from 'svelte';
+	import { _, locale } from '$lib/i18n/index.js';
+	// Between two passkey prompts, what the next one is for (the provider's
+	// ./elements): the step module and the element, nothing else.
+	import {
+		connectPasskeyStepDialog,
+		withPasskeySteps,
+		PasskeyStepCancelled
+	} from '@le-space/orbitdb-identity-provider-webauthn-did/elements';
 	// Identity, chosen inside the running app instead of in front of it.
 	//
 	// The other chapters put this in the consent modal, which had one property
@@ -37,6 +45,45 @@
 
 	const hasStoredPasskey = hasStoredPasskeyCredential();
 
+	/** @type {any} The <passkey-step-dialog> beside this panel. */
+	let passkeyStepDialog;
+
+	onMount(() => {
+		// E2E builds: the virtual authenticator needs no word in between, and
+		// every spec that creates a passkey would have to click through it. The
+		// spec for the dialog asks for it (e2e/passkey-steps.spec.js).
+		if (
+			import.meta.env.VITE_E2E === 'true' &&
+			!(/** @type {any} */ (globalThis).__simpleTodoPasskeySteps)
+		) {
+			return;
+		}
+		return connectPasskeyStepDialog(passkeyStepDialog);
+	});
+
+	/**
+	 * How many passkey prompts a button takes, counted in
+	 * e2e/passkey-restore.spec.js and e2e/passkey-steps.spec.js. Every prompt
+	 * after the first gets a word on what it is for, so the number matters
+	 * from two up.
+	 *
+	 * - A new passkey: three. The passkey, the PRF output its signing key comes
+	 *   from, the identity signature.
+	 * - One found on the authenticator: three. Two to restore it, then the
+	 *   signature.
+	 * - The passkey this device keeps: usually none, the signing key and the
+	 *   identity's proof being kept. A start stopped between two prompts may
+	 *   have left them unmade, though, so the count stays open (null): a prompt
+	 *   that does come says "Passkey prompt 2" without an "of".
+	 *
+	 * @param {'create' | 'recover'} action
+	 * @returns {number | null}
+	 */
+	function passkeyPromptsFor(action) {
+		if (action === 'create') return 3;
+		return hasStoredPasskeyCredential() ? null : 3;
+	}
+
 	$: usingPasskey = $ownDidStore?.startsWith('did:') ?? false;
 
 	/** @param {string} value */
@@ -55,20 +102,44 @@
 		}
 	}
 
-	/** @param {() => Promise<any>} obtain */
-	async function adopt(obtain) {
+	/**
+	 * @param {() => Promise<any>} obtain
+	 * @param {'create' | 'recover'} action
+	 */
+	async function adopt(obtain, action) {
 		state = 'busy';
 		error = null;
+		// Whether the anonymous stack has been taken down for the passkey's: a stop
+		// after that leaves no app running, and it has to come back.
+		let restarting = false;
 		try {
-			// Must be awaited inside the click's call stack — see the note above.
-			const passkeyCredential = await obtain();
-			if (!passkeyCredential) {
-				throw new Error('No passkey was returned. Create one first, or continue anonymously.');
-			}
-			await restartP2P({ passkeyCredential });
+			// Numbered: the passkey's later prompts each get a word on what they are
+			// for, and start from the click that answers it.
+			await withPasskeySteps(passkeyPromptsFor(action), async () => {
+				// Must be awaited inside the click's call stack — see the note above.
+				const passkeyCredential = await obtain();
+				if (!passkeyCredential) {
+					throw new Error('No passkey was returned. Create one first, or continue anonymously.');
+				}
+				restarting = true;
+				await restartP2P({ passkeyCredential });
+			});
 			showCreateForm = false;
 		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
+			if (err instanceof PasskeyStepCancelled) {
+				// Stopped between two prompts. A passkey created before the stop
+				// exists now: going on with it, not making a second one.
+				error =
+					action === 'create' ? $_('identity.stepCancelledCreated') : $_('identity.stepCancelled');
+				if (action === 'create') showCreateForm = false;
+				if (restarting) {
+					await restartP2P({ passkeyCredential: null }).catch((restartError) =>
+						console.warn('Could not start again without a passkey:', restartError)
+					);
+				}
+			} else {
+				error = err instanceof Error ? err.message : String(err);
+			}
 		} finally {
 			state = 'idle';
 		}
@@ -79,7 +150,7 @@
 			const trimmed = name.trim();
 			if (!trimmed) throw new Error($_('identity.nameRequired'));
 			return createPasskeyCredential({ userId: trimmed, displayName: trimmed });
-		});
+		}, 'create');
 
 	let peerCopied = false;
 	function shortPeerId(/** @type {string} */ value) {
@@ -95,8 +166,11 @@
 		}
 	}
 
-	const recover = () => adopt(() => recoverPasskeyCredential());
+	const recover = () => adopt(() => recoverPasskeyCredential(), 'recover');
 </script>
+
+<!-- Between two passkey prompts: which one comes, what for, and "Continue". -->
+<passkey-step-dialog bind:this={passkeyStepDialog} lang={$locale ?? 'en'}></passkey-step-dialog>
 
 <section class="mt-3 border-t border-border pt-2" data-testid="identity-panel">
 	{#if usingPasskey}

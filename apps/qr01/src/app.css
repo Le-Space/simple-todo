@@ -150,3 +150,18 @@ textarea::placeholder {
 .badge {
 	@apply inline-flex items-center rounded-full px-2 py-1 text-xs font-medium;
 }
+
+/*
+	The provider's <passkey-step-dialog> (between two passkey prompts) in this
+	app's colours. Its own defaults would sit beside the theme rather than in it.
+*/
+passkey-step-dialog {
+	--passkey-step-background: var(--surface);
+	--passkey-step-color: var(--text);
+	--passkey-step-muted: var(--faint);
+	--passkey-step-border: var(--border);
+	/* cyan-800: this chapter's buttons are cyan, and white on cyan-600 is 3.5:1,
+	   under AA for this size; on cyan-800 it is 7.5:1. */
+	--passkey-step-accent: #135a7e;
+	--passkey-step-on-accent: #ffffff;
+}
