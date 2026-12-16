@@ -12,7 +12,11 @@ import { createOrbitDB } from '@orbitdb/core';
 import { createMemoryIdentities } from '@simple-todo/todo/memory-identities.js';
 import { setPersistentStorageEnabled } from '@simple-todo/todo/storage-mode.js';
 import { wrapInstance } from '../instance-wrappers.js';
-import { agreementKeyFromPrf, LIST_KEY_AGREEMENT_INFO } from '../sealed/key-agreement.js';
+import {
+	agreementKeyFromPrf,
+	HYBRID_AGREEMENT_INFO,
+	LIST_KEY_AGREEMENT_INFO
+} from '../sealed/key-agreement.js';
 import { toBase64 } from '../sealed/bytes.js';
 import { createAccountDirectory, parsePublishedAgreementKey } from './account-directory.js';
 
@@ -102,30 +106,47 @@ describe('the directory’s key for sealed lists', () => {
 		);
 	});
 
-	it('refuses a key that is not 32 bytes', async () => {
+	it('refuses a key that is not an X-Wing key, the first version’s X25519 key included', async () => {
 		const orbitdb = await orbitdbInMemory();
 		const directory = createAccountDirectory(() => orbitdb);
+		const own = await agreementKeyFromPrf(new Uint8Array(32).fill(4));
 		await expect(
 			directory.publishAgreementKey(orbitdb.identity.id, new Uint8Array(16))
+		).rejects.toThrow(TypeError);
+		await expect(
+			directory.publishAgreementKey(
+				orbitdb.identity.id,
+				/** @type {Uint8Array} */ (own.classic?.publicKey)
+			)
 		).rejects.toThrow(TypeError);
 	});
 });
 
 describe('a published key as read from a peer', () => {
 	const valid = {
-		publicKey: toBase64(new Uint8Array(32).fill(9)),
-		info: LIST_KEY_AGREEMENT_INFO,
+		publicKey: toBase64(new Uint8Array(1216).fill(9)),
+		kem: 'x-wing',
+		info: HYBRID_AGREEMENT_INFO,
 		publishedAt: ''
 	};
 
-	it('is taken only for this version of the key and at 32 bytes', () => {
-		expect(parsePublishedAgreementKey(valid)?.publicKey).toEqual(new Uint8Array(32).fill(9));
+	it('is taken only for this version of the key and at 1216 bytes', () => {
+		expect(parsePublishedAgreementKey(valid)?.publicKey).toEqual(new Uint8Array(1216).fill(9));
 		for (const value of [
 			null,
 			'key',
-			{ ...valid, info: 'simple-todo/escrow01/list-key-agreement/v2' },
+			// What the first version published: no X25519 key is sealed to any more.
+			{
+				publicKey: toBase64(new Uint8Array(32).fill(9)),
+				info: LIST_KEY_AGREEMENT_INFO,
+				publishedAt: ''
+			},
+			{ ...valid, info: LIST_KEY_AGREEMENT_INFO },
+			{ ...valid, info: 'simple-todo/escrow01/list-key-agreement/v3' },
+			{ ...valid, kem: undefined },
+			{ ...valid, kem: 'x25519' },
 			{ ...valid, info: undefined },
-			{ ...valid, publicKey: toBase64(new Uint8Array(31)) },
+			{ ...valid, publicKey: toBase64(new Uint8Array(32)) },
 			{ ...valid, publicKey: 42 }
 		]) {
 			expect(parsePublishedAgreementKey(value)).toBeNull();

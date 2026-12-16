@@ -32,11 +32,13 @@
  * circuit too since p2p.js turns on `runOnLimitedConnections`.
  *
  * The same database carries a second entry, the public half of the DID's
- * X25519 key for sealed lists (#127, `list-key-agreement`). An owner looks it
- * up to wrap a list key for a reader (sealed/key-agreement.js), and the
- * directory's controller is what makes the key the reader's own: nobody else
- * can publish one under his DID, so nobody can slip the owner a key of their
- * own to wrap for. Sealed lists exist in every build, so this entry is
+ * key for sealed lists (#127). An owner looks it up to wrap a list key for a
+ * reader (sealed/key-agreement.js), and the directory's controller is what
+ * makes the key the reader's own: nobody else can publish one under his DID,
+ * so nobody can slip the owner a key of their own to wrap for. Since #113 it
+ * is the X-Wing key (`list-key-agreement-v2`, 1216 bytes); the X25519 key the
+ * first version published (`list-key-agreement`) stays in old logs and is
+ * neither written nor read any more, so no owner seals a copy to it. Sealed lists exist in every build, so this entry is
  * published and read outside Zama mode too; only the account entry is
  * Sepolia's. It reaches a newcomer the way the account does.
  */
@@ -45,10 +47,11 @@ import { IPFSAccessController } from '@orbitdb/core';
 import { getAddress, isAddress } from 'viem';
 import { createNewcomerAnswers } from '../newcomers.js';
 import {
-	LIST_KEY_AGREEMENT_INFO,
+	HYBRID_AGREEMENT_INFO,
 	publicKeyFromText,
 	publicKeyToText
 } from '../sealed/key-agreement.js';
+import { AGREEMENT_PUBLIC_KEY_BYTES } from '@le-space/orbitdb-identity-provider-webauthn-did/vault/handover';
 
 /**
  * v2 since provider 0.14.0. Readers refuse identity proofs in the first format
@@ -60,7 +63,9 @@ import {
  */
 export const ACCOUNT_DIRECTORY_NAME = 'simple-todo-escrow01-account-v2';
 const ENTRY_KEY = 'account';
-const AGREEMENT_KEY_ENTRY = 'list-key-agreement';
+/** The X-Wing key (#113). The first version's X25519 key sat under `list-key-agreement`. */
+const AGREEMENT_KEY_ENTRY = 'list-key-agreement-v2';
+const AGREEMENT_KEY_KEM = 'x-wing';
 
 /** While a lookup waits, the reader joins the directory's topic again, which the owner answers. */
 const ASK_AGAIN_AFTER_MS = [4_000, 10_000];
@@ -204,16 +209,16 @@ export function createAccountDirectory(getOrbitdb) {
 		},
 
 		/**
-		 * Publish this session's public X25519 key for sealed lists. Only its own
+		 * Publish this session's public X-Wing key for sealed lists. Only its own
 		 * DID can, as for the account, and the directory answers newcomers with
 		 * it the same way.
 		 *
 		 * @param {string} did
-		 * @param {Uint8Array} publicKey 32 bytes (`AgreementKey.publicKey`)
+		 * @param {Uint8Array} publicKey 1216 bytes (`AgreementKey.publicKey`)
 		 */
 		async publishAgreementKey(did, publicKey) {
-			if (!(publicKey instanceof Uint8Array) || publicKey.length !== 32) {
-				throw new TypeError('An X25519 public key is 32 bytes.');
+			if (!(publicKey instanceof Uint8Array) || publicKey.length !== AGREEMENT_PUBLIC_KEY_BYTES) {
+				throw new TypeError(`An X-Wing public key is ${AGREEMENT_PUBLIC_KEY_BYTES} bytes.`);
 			}
 			const text = publicKeyToText(publicKey);
 			await putAndAnswer(
@@ -221,7 +226,8 @@ export function createAccountDirectory(getOrbitdb) {
 				AGREEMENT_KEY_ENTRY,
 				() => ({
 					publicKey: text,
-					info: LIST_KEY_AGREEMENT_INFO,
+					kem: AGREEMENT_KEY_KEM,
+					info: HYBRID_AGREEMENT_INFO,
 					publishedAt: new Date().toISOString()
 				}),
 				(value) => {
@@ -232,8 +238,10 @@ export function createAccountDirectory(getOrbitdb) {
 		},
 
 		/**
-		 * The public X25519 key `did` published, waiting up to `timeoutMs` for it
-		 * to replicate.
+		 * The public X-Wing key `did` published, waiting up to `timeoutMs` for it
+		 * to replicate. A DID that published only the first version's X25519 key
+		 * has none: it gets its copies once it has opened this version (user
+		 * decision, 16.12.2026).
 		 *
 		 * @param {string} did
 		 * @param {{ timeoutMs?: number }} [options]
@@ -277,14 +285,15 @@ export function parsePublished(value, chainId) {
 }
 
 /**
- * A published X25519 key, or null for anything malformed or derived under
- * another info (a later version of the key).
+ * A published X-Wing key, or null for anything malformed, for another KEM, or
+ * derived under another info (a later version of the key).
  *
  * @param {any} value
  * @returns {PublishedAgreementKey | null}
  */
 export function parsePublishedAgreementKey(value) {
-	if (!value || typeof value !== 'object' || value.info !== LIST_KEY_AGREEMENT_INFO) return null;
+	if (!value || typeof value !== 'object') return null;
+	if (value.kem !== AGREEMENT_KEY_KEM || value.info !== HYBRID_AGREEMENT_INFO) return null;
 	const publicKey = publicKeyFromText(value.publicKey);
 	if (!publicKey) return null;
 	return {

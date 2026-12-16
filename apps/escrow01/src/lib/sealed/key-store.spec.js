@@ -16,6 +16,7 @@ import { agreementKeyFromPrf } from './key-agreement.js';
 import { createKeyRing, LIST_SCOPE, newEpochKey, taskScope } from './key-ring.js';
 import {
 	grantListKeys,
+	hasClassicCopy,
 	keyStoreName,
 	listSlot,
 	loadOwnKeys,
@@ -24,6 +25,7 @@ import {
 	putListKeyCopy,
 	taskSlot
 } from './key-store.js';
+import { READER } from './v1-copies.fixture.js';
 
 const LIST = '/orbitdb/zdpuAuK3BHpS7NvMBivynypqciYCuy2UW77XYBPUYRnLjnw13';
 const BOB = 'did:key:zDnaeBobExample';
@@ -48,6 +50,10 @@ async function orbitdbInMemory() {
 }
 
 const key = (/** @type {number} */ fill) => agreementKeyFromPrf(new Uint8Array(32).fill(fill));
+const hex = (/** @type {string} */ text) =>
+	Uint8Array.from(/** @type {RegExpMatchArray} */ (text.match(/../g)), (byte) =>
+		parseInt(byte, 16)
+	);
 
 describe('the key store’s names', () => {
 	it('follows from the list’s address', () => {
@@ -184,5 +190,51 @@ describe('the key store', () => {
 			failed: [{ slot: listSlot(0, BOB), reason: 'conflict' }]
 		});
 		expect(bobs.raw(LIST_SCOPE, 0)).toEqual(stale);
+	});
+
+	it('still opens the copies the first version sealed with X25519', async () => {
+		const owner = await orbitdbInMemory();
+		const store = await openKeyStore(owner, { listAddress: LIST, ownerDid: owner.identity.id });
+		const reader = await key(READER.prfFill);
+		for (const [slot, copy] of Object.entries(READER.copies)) await store.put(slot, copy);
+
+		expect(await hasClassicCopy(store, LIST_SCOPE, 2)).toBe(true);
+		expect(await hasClassicCopy(store, LIST_SCOPE, 3)).toBe(false);
+		const ring = createKeyRing();
+		const result = await loadOwnKeys(store, ring, { did: READER.did, agreementKey: reader });
+		expect(result.failed).toEqual([]);
+		expect(result.added).toHaveLength(Object.keys(READER.copies).length);
+		expect(ring.raw(LIST_SCOPE, 2)).toEqual(hex(READER.key));
+	});
+
+	it('refuses an X25519 copy from the first epoch with an X-Wing copy on, and keeps the earlier ones', async () => {
+		const owner = await orbitdbInMemory();
+		const store = await openKeyStore(owner, { listAddress: LIST, ownerDid: owner.identity.id });
+		const reader = await key(READER.prfFill);
+		// Epochs 0 and 2 by X25519, epoch 1 by X-Wing: the copy of epoch 2 is a way back.
+		await store.put(listSlot(0, READER.did), READER.copies[listSlot(0, READER.did)]);
+		await store.put(listSlot(2, READER.did), READER.copies[listSlot(2, READER.did)]);
+		const ring = createKeyRing();
+		ring.add(LIST_SCOPE, 1, newEpochKey());
+		await putListKeyCopy(store, {
+			epoch: 1,
+			key: /** @type {Uint8Array} */ (ring.raw(LIST_SCOPE, 1)),
+			recipient: { did: READER.did, publicKey: reader.publicKey }
+		});
+		// Another scope without any X-Wing copy is left as it was.
+		const taskCopySlot = 'task/todoA/0/' + READER.did;
+		await store.put(
+			taskCopySlot,
+			READER.copies[/** @type {keyof typeof READER.copies} */ (taskCopySlot)]
+		);
+
+		const readers = createKeyRing();
+		const result = await loadOwnKeys(store, readers, { did: READER.did, agreementKey: reader });
+		expect(result.failed).toEqual([{ slot: listSlot(2, READER.did), reason: 'downgrade' }]);
+		expect(result.added.sort()).toEqual(
+			[listSlot(0, READER.did), listSlot(1, READER.did), taskCopySlot].sort()
+		);
+		expect(readers.epochs(LIST_SCOPE)).toEqual([0, 1]);
+		expect(readers.current(LIST_SCOPE)?.epoch).toBe(1);
 	});
 });

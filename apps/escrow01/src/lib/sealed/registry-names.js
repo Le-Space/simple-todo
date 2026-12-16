@@ -9,7 +9,7 @@
  * the name would be readable there after all.
  *
  * So a sealed list's registry entry keeps `name` empty and carries the name
- * sealed to the identity's own X25519 key (`sealedName`). Each name stands on
+ * sealed to the identity's own X-Wing key (`sealedName`). Each name stands on
  * its own — no registry-wide key that two devices could create at once and
  * overwrite — and opens on every device the passkey derives the same key on.
  * Its slot is the list's address, so a sealed name moved to another entry

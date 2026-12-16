@@ -6,7 +6,7 @@
  * device, and nothing secret travels with the passkey either. The device
  * restores the identity from the authenticator, reads the PRF output, and
  * derives from it the same signing key -- so the same list registry -- and the
- * same X25519 key, which opens the registry's sealed names and the list key
+ * same X-Wing key, which opens the registry's sealed names and the list key
  * the owner wrapped for herself.
  *
  * "A device that never saw it" is this browser with its storage wiped

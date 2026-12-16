@@ -242,6 +242,36 @@ export async function keysAfterWriterLeft(keys, { writers, handedOver }) {
 	return { missing: [...missing] };
 }
 
+/**
+ * Once after the switch to X-Wing (#113, user decision 16.12.2026): a new
+ * epoch of the list key, and of the key of every todo handed to someone, where
+ * the current epoch's key went out by X25519. Entries written from then on are
+ * sealed under a key that only ever went out by X-Wing; older ones stay where
+ * they are. A scope whose current epoch has no X25519 copy is left alone, so
+ * this is a no-op on every later open.
+ *
+ * @param {import('./list-keys.js').ListKeys} keys
+ * @param {{ writers: string[], handedOver: { key: string, delegateDid: string }[] }} members
+ *   the writers, and each todo that is handed to someone
+ * @returns {Promise<{ rotated: string[], missing: string[] }>}
+ */
+export async function keysAfterSwitchToHybrid(keys, { writers, handedOver }) {
+	/** @type {string[]} */
+	const rotated = [];
+	const missing = new Set();
+	const retire = async (/** @type {string} */ scopeId, /** @type {string[]} */ readers) => {
+		const rotation = await keys.retireClassic(scopeId, readers);
+		if (!rotation) return;
+		rotated.push(scopeId);
+		for (const did of rotation.missing) missing.add(did);
+	};
+	await retire(LIST_SCOPE, writers);
+	for (const todo of handedOver) {
+		await retire(taskScope(todo.key), [...writers, todo.delegateDid]);
+	}
+	return { rotated, missing: [...missing] };
+}
+
 /** Close the keys of every sealed list, for a stop or a restart. */
 export async function closeSealedLists() {
 	const all = [...opened.values()];
@@ -266,7 +296,7 @@ async function ownerOf(db) {
 }
 
 /**
- * The reader's X25519 key from the account directory.
+ * The reader's X-Wing key from the account directory.
  *
  * @param {any} orbitdb
  * @returns {(did: string, options?: { timeoutMs?: number }) => Promise<Uint8Array | null>}

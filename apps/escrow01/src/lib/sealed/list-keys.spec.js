@@ -15,7 +15,10 @@ import { wrapInstance } from '../instance-wrappers.js';
 import { agreementKeyFromPrf } from './key-agreement.js';
 import { LIST_SCOPE, taskScope } from './key-ring.js';
 import { createListKeys, openListKeys } from './list-keys.js';
+import { keysAfterSwitchToHybrid } from './list-session.js';
+import { listSlot, taskSlot } from './key-store.js';
 import { openRecords, sealForList, sealTodo } from './sealed-list.js';
+import { READER } from './v1-copies.fixture.js';
 
 const LIST = '/orbitdb/zdpuAuK3BHpS7NvMBivynypqciYCuy2UW77XYBPUYRnLjnw13';
 const BOB = 'did:key:zDnaeBobExample';
@@ -66,7 +69,7 @@ describe('the keys of one sealed list', () => {
 			key: 'todo-1',
 			value: await sealForList(created.ring, 'todo-1', { text: 'Pay rent' })
 		};
-		// The next visit derives the same X25519 key from the same passkey.
+		// The next visit derives the same X-Wing key from the same passkey.
 		const nextVisit = await openListKeys(orbitdb, {
 			listAddress: LIST,
 			ownerDid: own.did,
@@ -165,7 +168,7 @@ describe('the keys of one sealed list', () => {
 			listAddress: LIST,
 			ownerDid: owner.did,
 			own: { did: BOB, agreementKey: await keyFor(2) },
-			lookupPublicKey: async () => new Uint8Array(32).fill(7)
+			lookupPublicKey: async () => (await keyFor(7)).publicKey
 		});
 
 		await expect(bobsKeys.grant('did:key:zDnaeCarolExample')).rejects.toThrow(/owner/);
@@ -377,5 +380,116 @@ describe('the task keys of a sealed list', () => {
 
 		await expect(bobsKeys.delegate('todo-gate', CAROL, [])).rejects.toThrow(/owner/);
 		await expect(bobsKeys.rotate(LIST_SCOPE, [])).rejects.toThrow(/owner/);
+	});
+});
+
+describe('the keys of a sealed list after the switch to X-Wing (#113)', () => {
+	beforeEach(() => setPersistentStorageEnabled(false));
+
+	afterEach(async () => {
+		for (const node of running.splice(0)) await node.stop?.();
+	});
+
+	/**
+	 * An owner's list whose reader got his copy of epoch 0 from the first
+	 * version, by X25519 (the copy made back then, from the fixture).
+	 */
+	async function listFromBefore() {
+		const orbitdb = await orbitdbInMemory();
+		const owner = { did: orbitdb.identity.id, agreementKey: await keyFor(1) };
+		const reader = { did: READER.did, agreementKey: await keyFor(READER.prfFill) };
+		/** @param {string} did */
+		const lookupPublicKey = async (did) =>
+			did === READER.did ? reader.agreementKey.publicKey : null;
+		const ownersKeys = await createListKeys(orbitdb, {
+			listAddress: LIST,
+			own: owner,
+			lookupPublicKey
+		});
+		await ownersKeys.store.put(listSlot(0, READER.did), READER.copies[listSlot(0, READER.did)]);
+		const openAs = (/** @type {{ did: string, agreementKey: any }} */ who) =>
+			openListKeys(orbitdb, { listAddress: LIST, ownerDid: owner.did, own: who, lookupPublicKey });
+		return { owner, reader, ownersKeys, openAs };
+	}
+
+	it('get a new epoch once where the current one went out by X25519, for the same readers', async () => {
+		const { reader, ownersKeys, openAs } = await listFromBefore();
+
+		await expect(ownersKeys.retireClassic(LIST_SCOPE, [READER.did])).resolves.toEqual({
+			epoch: 1,
+			missing: []
+		});
+		// Once only: the new epoch went out by X-Wing alone.
+		await expect(ownersKeys.retireClassic(LIST_SCOPE, [READER.did])).resolves.toBeNull();
+		expect(ownersKeys.ring.epochs(LIST_SCOPE)).toEqual([0, 1]);
+
+		// The reader keeps his old epoch and reads what is sealed from now on.
+		const readersKeys = await openAs(reader);
+		expect(readersKeys.ring.epochs(LIST_SCOPE)).toEqual([0, 1]);
+		const value = await sealForList(ownersKeys.ring, 'todo-new', { text: 'After the switch' });
+		expect(value.epoch).toBe(1);
+		await expect(
+			openRecords([{ key: 'todo-new', value }], readersKeys.ring)
+		).resolves.toMatchObject({
+			records: [{ key: 'todo-new', value: { text: 'After the switch' } }],
+			hidden: 0
+		});
+	});
+
+	it('leave a list alone that has no X25519 copy in its current epoch', async () => {
+		const orbitdb = await orbitdbInMemory();
+		const owner = { did: orbitdb.identity.id, agreementKey: await keyFor(1) };
+		const keys = await createListKeys(orbitdb, {
+			listAddress: LIST,
+			own: owner,
+			lookupPublicKey: async () => null
+		});
+
+		await expect(keys.retireClassic(LIST_SCOPE, [])).resolves.toBeNull();
+		await expect(keys.retireClassic(taskScope('todo-none'), [])).resolves.toBeNull();
+		expect(keys.ring.epochs(LIST_SCOPE)).toEqual([0]);
+	});
+
+	it('leave out a reader without an X-Wing key, and say so', async () => {
+		const { ownersKeys } = await listFromBefore();
+		await expect(
+			ownersKeys.retireClassic(LIST_SCOPE, [READER.did, 'did:key:zDnaeNotYetSwitched'])
+		).resolves.toEqual({ epoch: 1, missing: ['did:key:zDnaeNotYetSwitched'] });
+	});
+
+	it('are moved on for the list and every todo handed over, on the owner’s next open', async () => {
+		const { ownersKeys } = await listFromBefore();
+		await ownersKeys.delegate('todoA', READER.did, []);
+		// The delegate's copy of the todo's key as the first version sealed it.
+		await ownersKeys.store.put(
+			taskSlot('todoA', 0, READER.did),
+			READER.copies[/** @type {keyof typeof READER.copies} */ (taskSlot('todoA', 0, READER.did))]
+		);
+		// A todo handed over since the switch has no X25519 copy and keeps its key.
+		await ownersKeys.delegate('todoB', READER.did, []);
+
+		const members = {
+			writers: [READER.did],
+			handedOver: [
+				{ key: 'todoA', delegateDid: READER.did },
+				{ key: 'todoB', delegateDid: READER.did }
+			]
+		};
+		await expect(keysAfterSwitchToHybrid(ownersKeys, members)).resolves.toEqual({
+			rotated: [LIST_SCOPE, taskScope('todoA')],
+			missing: []
+		});
+		expect(ownersKeys.ring.current(taskScope('todoA'))?.epoch).toBe(1);
+		expect(ownersKeys.ring.current(taskScope('todoB'))?.epoch).toBe(0);
+		await expect(keysAfterSwitchToHybrid(ownersKeys, members)).resolves.toEqual({
+			rotated: [],
+			missing: []
+		});
+	});
+
+	it('are moved on by the owner only', async () => {
+		const { reader, openAs } = await listFromBefore();
+		const readersKeys = await openAs(reader);
+		await expect(readersKeys.retireClassic(LIST_SCOPE, [])).rejects.toThrow(/owner/);
 	});
 });

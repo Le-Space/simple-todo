@@ -5,12 +5,14 @@ import {
 } from '@simple-todo/todo/storage-mode.js';
 import {
 	AGREEMENT_KEY_DATABASE,
+	dropHeldKeys,
 	forgetAgreementKey,
 	keptAgreementKey,
 	ownAgreementKey
 } from './own-agreement-key.js';
-import { agreementKeyFromPrf, unwrapKey, wrapKey } from './key-agreement.js';
+import { agreementKeyFromPrf, classicKeyFromSeed, unwrapKey, wrapKey } from './key-agreement.js';
 import { newEpochKey } from './key-ring.js';
+import { DEVICE } from './v1-copies.fixture.js';
 
 const alice = 'did:key:zDnaeAliceExample';
 const bob = 'did:key:zDnaeBobExample';
@@ -34,6 +36,31 @@ async function storedRecords() {
 		database.close();
 	}
 }
+
+/** Write a record into the key database past the module, as the first version left it. */
+async function putRecord(/** @type {any} */ record, /** @type {string} */ did) {
+	const database = await new Promise((resolve, reject) => {
+		const request = indexedDB.open(AGREEMENT_KEY_DATABASE, 1);
+		request.onupgradeneeded = () => request.result.createObjectStore('keys');
+		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => reject(request.error);
+	});
+	try {
+		await new Promise((resolve, reject) => {
+			const transaction = database.transaction('keys', 'readwrite');
+			transaction.objectStore('keys').put(record, did);
+			transaction.oncomplete = () => resolve(undefined);
+			transaction.onerror = () => reject(transaction.error);
+		});
+	} finally {
+		database.close();
+	}
+}
+
+const hex = (/** @type {string} */ text) =>
+	Uint8Array.from(/** @type {RegExpMatchArray} */ (text.match(/../g)), (byte) =>
+		parseInt(byte, 16)
+	);
 
 let persistentBefore = false;
 
@@ -98,16 +125,62 @@ describe('the session’s own key, with "Keep in this browser"', () => {
 		);
 	});
 
-	it('keeps a device key, and only as a key that cannot be exported', async () => {
+	it('keeps a device key’s seed sealed, under a key that cannot be exported', async () => {
 		const own = await ownAgreementKey({ did: alice, readPrfOutput: async () => null });
 		const [record] = /** @type {any[]} */ (await storedRecords());
 
 		expect(own?.source).toBe('device');
-		expect(record.source).toBe('device');
-		expect(record.privateKey).toBeInstanceOf(CryptoKey);
-		expect(record.privateKey.extractable).toBe(false);
-		await expect(crypto.subtle.exportKey('pkcs8', record.privateKey)).rejects.toThrow();
-		expect(record.publicKey).toEqual(own?.publicKey);
+		expect(own?.publicKey).toHaveLength(1216);
+		expect(record).toMatchObject({ format: 2, source: 'device', classic: null });
+		expect(record.seal).toBeInstanceOf(CryptoKey);
+		expect(record.seal.extractable).toBe(false);
+		await expect(crypto.subtle.exportKey('raw', record.seal)).rejects.toThrow();
+		// 32 seed bytes and the tag; no key in the clear beside them.
+		expect(record.sealed.ct).toHaveLength(48);
+		expect(Object.keys(record).sort()).toEqual(['classic', 'format', 'seal', 'sealed', 'source']);
+
+		// After a reload the kept seed gives the same key.
+		dropHeldKeys();
+		expect((await keptAgreementKey(alice))?.publicKey).toEqual(own?.publicKey);
+	});
+
+	it('does not open a kept seed for another identity', async () => {
+		await ownAgreementKey({ did: alice, readPrfOutput: async () => null });
+		const [record] = /** @type {any[]} */ (await storedRecords());
+		await putRecord(record, bob);
+		dropHeldKeys();
+
+		await expect(keptAgreementKey(bob)).resolves.toBeNull();
+	});
+
+	it('keeps a device key of the first version as the classic half of a new one', async () => {
+		// What the first version kept: a bare X25519 pair that cannot be exported.
+		const old = await classicKeyFromSeed(new Uint8Array(32).fill(DEVICE.seedFill));
+		await putRecord(
+			{ privateKey: old.privateKey, publicKey: old.publicKey, source: 'device' },
+			alice
+		);
+		dropHeldKeys();
+
+		const own = await keptAgreementKey(alice);
+		expect(own?.source).toBe('device');
+		expect(own?.publicKey).toHaveLength(1216);
+		expect(own?.classic?.publicKey).toEqual(old.publicKey);
+		// Its old copies still open.
+		await expect(
+			unwrapKey(DEVICE.copy, /** @type {any} */ (own), { slot: DEVICE.slot })
+		).resolves.toEqual(hex(DEVICE.key));
+
+		// Kept in the new form, so the next reload gives the same X-Wing key.
+		const [record] = /** @type {any[]} */ (await storedRecords());
+		expect(record.format).toBe(2);
+		expect(record.classic.publicKey).toEqual(old.publicKey);
+		dropHeldKeys();
+		const again = await keptAgreementKey(alice);
+		expect(again?.publicKey).toEqual(own?.publicKey);
+		await expect(
+			unwrapKey(DEVICE.copy, /** @type {any} */ (again), { slot: DEVICE.slot })
+		).resolves.toEqual(hex(DEVICE.key));
 	});
 
 	it('sits where the storage wipe deletes', () => {
@@ -144,7 +217,6 @@ describe('the session’s own key, with nothing at hand', () => {
 		const next = await ownAgreementKey({ did: alice });
 
 		expect(own?.source).toBe('device');
-		expect(own?.privateKey.extractable).toBe(false);
 		expect(next?.publicKey).toEqual(own?.publicKey);
 	});
 

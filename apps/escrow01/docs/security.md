@@ -493,10 +493,21 @@ How it works:
 - **Keys.** `K_L` is 32 random bytes per list and epoch, `K_T` the same per delegated todo and epoch
   ([`sealed/key-ring.js`](../src/lib/sealed/key-ring.js)). New entries go under the highest epoch a
   session holds. The keys live in the tab's memory only.
-- **Copies.** Each copy of a key is wrapped for one reader: an ephemeral X25519 pair, ECDH with the
-  reader's public key, HKDF-SHA-256 whose info names both public keys, AES-GCM-256 with the copy's
-  slot as associated data ([`sealed/key-agreement.js`](../src/lib/sealed/key-agreement.js)). A copy
-  moved to another slot or reader does not open.
+- **Copies.** Each copy of a key is sealed for one reader with HPKE (RFC 9180, base mode) and X-Wing
+  as its KEM, which joins ML-KEM-768 and X25519: breaking a copy takes breaking both, so a copy kept
+  today does not open for a quantum computer later. HKDF-SHA-256, AES-256-GCM, the purpose as HPKE
+  `info` and the copy's slot as associated data, from the passkey provider's `./vault/handover`
+  ([`sealed/key-agreement.js`](../src/lib/sealed/key-agreement.js), #113). A copy moved to another
+  slot or reader does not open.
+- **Copies from before the switch** (`v: 1`) were wrapped with X25519 alone: an ephemeral pair, ECDH
+  with the reader's key, HKDF-SHA-256, AES-GCM-256. They still open, with the reader's X25519 key from
+  the first version, but nothing is sealed that way any more. A reader who has published no X-Wing
+  key yet gets no copy until he has. The first time the owner opens a list after the switch, each key
+  whose current epoch still has an X25519 copy gets a new epoch, for the same readers
+  ([`sealed/list-session.js`](../src/lib/sealed/list-session.js) `keysAfterSwitchToHybrid`); older
+  entries stay where they are. Once a reader holds an X-Wing copy of a key, an X25519 copy of the same
+  epoch or a later one is refused ([`sealed/key-store.js`](../src/lib/sealed/key-store.js)), so a
+  stale or hostile client cannot hand the key back by the weaker way.
 - **The key store.** One `keyvalue` per list that only the owner writes
   ([`sealed/key-store.js`](../src/lib/sealed/key-store.js)), so nobody can plant a key (#120). Slots
   are `list/<epoch>/<did>` and `task/<todoKey>/<epoch>/<did>`. Its name follows from the list's
@@ -514,22 +525,29 @@ How it works:
   session without a copy waits for one; it never makes a key of its own.
 - **The list's name** is sealed under `K_L` in the key store (`meta/name`), not in the list. In the
   list registry a sealed list keeps `name` empty and carries the name sealed to the owner's own
-  X25519 key, bound to the list's address
+  X-Wing key, bound to the list's address
   ([`sealed/registry-names.js`](../src/lib/sealed/registry-names.js)). Addresses, roles and dates in
   the registry stay readable.
-- **The personal key** is `deriveSubkey(prf, 'simple-todo/escrow01/list-key-agreement/v1')`:
-  HKDF-SHA-256 over the passkey's PRF output, imported as an X25519 private key that cannot be
-  exported. The same passkey gives the same key on every device. Its public half is in the account
-  directory under the DID, which only that DID writes. That entry is published in every build, not
-  only on Sepolia ([`chain/account-directory.js`](../src/lib/chain/account-directory.js)).
-- **Without PRF**, and for an identity without a passkey, the key is random and generated
-  non-extractable: kept in IndexedDB with "Keep in this browser", in the tab's memory without it
-  ([`sealed/own-agreement-key.js`](../src/lib/sealed/own-agreement-key.js)). Lists sealed for it open
-  in that browser only; without "Keep in this browser" they close with the tab.
+- **The personal key** is `deriveAgreementKey(prf, 'simple-todo/escrow01/list-key-agreement/v2')`:
+  HPKE `DeriveKeyPair` for X-Wing over HKDF-SHA-256 of the passkey's PRF output. The same passkey
+  gives the same key on every device. X-Wing runs in JavaScript, so its private half is in the tab's
+  memory while it is used. The public half (1216 bytes) is in the account directory under the DID,
+  which only that DID writes (`list-key-agreement-v2`). That entry is published in every build, not
+  only on Sepolia ([`chain/account-directory.js`](../src/lib/chain/account-directory.js)). Beside it
+  the tab holds the first version's X25519 key, `deriveSubkey(prf, '…/list-key-agreement/v1')`
+  imported non-extractable, to open old copies only; its directory entry is no longer read.
+- **Without PRF**, and for an identity without a passkey, the key comes from 32 random bytes: with
+  "Keep in this browser" they are kept in IndexedDB, sealed with AES-GCM under a key that cannot be
+  exported, in the tab's memory without it
+  ([`sealed/own-agreement-key.js`](../src/lib/sealed/own-agreement-key.js)). Unlike the non-extractable
+  X25519 key of the first version, a copy of the browser profile opens it, and a script on the page
+  can read the seed while the key is in use. A device key of the first version stays beside the new
+  one to open the copies sealed for it. Lists sealed for it open in that browser only; without "Keep
+  in this browser" they close with the tab.
 - **Nothing the passkey can derive is stored.** Every passkey start reads PRF once
   ([`sealed/start-prf.js`](../src/lib/sealed/start-prf.js)). The OrbitDB signing key is derived from
   that output into a keystore in memory, in both storage modes ([keys.md](keys.md#keys-technical)),
-  and the X25519 key from the same output, held for the tab. The output itself stays in the tab's
+  and the X-Wing key from the same output, held for the tab. The output itself stays in the tab's
   memory, by credential, so that a restart in the same tab does not ask again. The unencrypted
   keystore an earlier build kept in IndexedDB is deleted at the next start, best effort
   ([`kept-signing-keys.js`](../src/lib/kept-signing-keys.js)).

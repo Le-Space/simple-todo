@@ -550,7 +550,7 @@ async function createOrbitDBInstance(heliaNode) {
 }
 
 /**
- * This session's reader for sealed lists (#127): its DID and X25519 key, set
+ * This session's reader for sealed lists (#127): its DID and X-Wing key, set
  * for the list code (sealed/session-reader.js), and the key's public half in
  * the account directory, where an owner finds it to share a list.
  *

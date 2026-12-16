@@ -21,10 +21,10 @@
  * (./key-agreement.js).
  *
  * The owner wraps to herself as well. Her other devices derive the same
- * X25519 key from the same passkey, and open her own copy like anyone else's.
+ * X-Wing key from the same passkey, and open her own copy like anyone else's.
  */
 import { IPFSAccessController } from '@orbitdb/core';
-import { unwrapKey, wrapKey } from './key-agreement.js';
+import { sealedVersion, unwrapKey, wrapKey } from './key-agreement.js';
 import { KeyRingConflictError, LIST_SCOPE, taskScope } from './key-ring.js';
 
 /** Changing this moves every list's key store: treat it as breaking. */
@@ -183,26 +183,55 @@ export function grantListKeys(store, ring, recipient) {
 }
 
 /**
+ * @typedef {'unwrap' | 'conflict' | 'downgrade'} LoadFailure
+ */
+
+/**
  * Open every copy addressed to this reader and put the keys in the ring.
  *
  * A copy that does not open is reported, not thrown: one bad copy — sealed for
  * a key this device no longer has, or for another device's random key — must
  * not keep the others out.
  *
+ * **No way back (#113).** Once this reader holds an X-Wing copy of a scope,
+ * a copy of the same scope that the first version's X25519 sealed is refused
+ * for that epoch and every later one (`'downgrade'`): this version never seals
+ * one, so it can only come from a stale or a hostile client, and taking it
+ * would hand a key that went out by X25519 to entries sealed from then on.
+ * Earlier epochs keep their X25519 copies; they were sealed before the switch.
+ *
  * @param {any} store
  * @param {import('./key-ring.js').KeyRing} ring
  * @param {{ did: string, agreementKey: import('./key-agreement.js').AgreementKey }} reader
- * @returns {Promise<{ added: string[], failed: { slot: string, reason: 'unwrap' | 'conflict' }[] }>}
+ * @returns {Promise<{ added: string[], failed: { slot: string, reason: LoadFailure }[] }>}
  */
 export async function loadOwnKeys(store, ring, { did, agreementKey }) {
 	/** @type {string[]} */
 	const added = [];
-	/** @type {{ slot: string, reason: 'unwrap' | 'conflict' }[]} */
+	/** @type {{ slot: string, reason: LoadFailure }[]} */
 	const failed = [];
 
+	/** @type {{ slot: string, value: unknown, scopeId: string, epoch: number }[]} */
+	const mine = [];
+	/** The first epoch of each scope this reader holds an X-Wing copy of. @type {Map<string, number>} */
+	const firstHybrid = new Map();
 	for (const { key: slot, value } of await store.all()) {
 		const parsed = parseSlot(slot);
 		if (!parsed || parsed.did !== did) continue;
+		mine.push({ slot, value, scopeId: parsed.scopeId, epoch: parsed.epoch });
+		if (sealedVersion(value) === 2) {
+			const first = firstHybrid.get(parsed.scopeId);
+			if (first === undefined || parsed.epoch < first)
+				firstHybrid.set(parsed.scopeId, parsed.epoch);
+		}
+	}
+
+	for (const { slot, value, ...parsed } of mine) {
+		const first = firstHybrid.get(parsed.scopeId);
+		if (sealedVersion(value) === 1 && first !== undefined && parsed.epoch >= first) {
+			failed.push({ slot, reason: 'downgrade' });
+			continue;
+		}
 
 		let key;
 		try {
@@ -221,6 +250,25 @@ export async function loadOwnKeys(store, ring, { did, agreementKey }) {
 		}
 	}
 	return { added, failed };
+}
+
+/**
+ * Whether any copy of one scope's `epoch` was sealed by the first version's
+ * X25519 — that epoch's key then went out in a way a quantum computer can
+ * later open from a copy kept today (#113).
+ *
+ * @param {any} store
+ * @param {string} scopeId
+ * @param {number} epoch
+ */
+export async function hasClassicCopy(store, scopeId, epoch) {
+	for (const { key: slot, value } of await store.all()) {
+		const parsed = parseSlot(slot);
+		if (parsed?.scopeId === scopeId && parsed.epoch === epoch && sealedVersion(value) === 1) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /** @param {string} text @returns {number | null} */
