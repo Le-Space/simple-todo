@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { acceptNotice, waitForConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { openAdvanced, waitForConsent } from '@simple-todo/e2e-kit/consent.mjs';
 
 /**
  * Two lists that could not see each other, joined by a scanned code.
@@ -147,14 +147,12 @@ test.describe('Invite-only collaboration', () => {
 async function acceptConsent(page, { relayNetwork = true } = {}) {
 	await waitForConsent(page);
 
-	// `consent-remember` stays untouched on purpose: ticking it would persist the
-	// decision, so the modal would not reappear when a page reloads through an
-	// invite link - skipping the very state under test.
-	// One gate now, where three acknowledgements used to be. It has a testid, so
-	// the old selector - every checkbox *without* one - matched nothing and left
-	// the button disabled.
-	// The tick lives in the element's shadow tree now.
-	await acceptNotice(page);
+	// Memory mode stays on purpose: keeping things would keep the decision too,
+	// so the modal would not reappear when a page reloads through an invite
+	// link - skipping the very state under test. There is no tick: the press
+	// on the button is the consent, and the relay switch is on the dialog's
+	// second screen.
+	await openAdvanced(page);
 
 	const relayBox = page.getByTestId('consent-relay-network');
 	await expect(relayBox).toBeChecked();

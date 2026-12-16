@@ -37,7 +37,7 @@ The `main` branch is the basic shared-list demo. Every browser opens the same de
 
 1. **Open Two Browser Windows** - You need at least two browser instances, a mobile device, or ask another distant person to open the app
 2. **Load the Same URL** - All app users should load the same app URL
-3. **Accept Consent** - Accept the notice in both browsers
+3. **Start** - Press _Start_ in both browsers; the press is the consent
 4. **Wait for Connection** - The app will automatically discover and connect peers
 5. **Add Todos** - Create todos in one browser and watch them appear in the other
 
@@ -62,7 +62,19 @@ relay transports rather than switching between them.
 
 ### Choosing on the consent screen
 
-The consent screen carries a checkbox — **"Connect to the public libp2p relay
+The start dialog is short: what the app is for, three sentences about the data
+(the list is shared and not encrypted, how browsers find each other, what a
+reload keeps) and one button, _Start_, whose press is the consent. Its second
+screen, _Notices and settings_, holds the full statement, where the todos are
+kept, the relay switch and the network check. Kept in this browser, the
+decision is kept too; the "?" in the header brings the dialog back.
+
+The network check asks STUN servers at Google and Cloudflare which address
+this browser is seen from, to tell whether another device can reach it
+directly. It runs only when _Check this network_ is pressed on the settings
+screen, and its verdict shows there.
+
+The relay switch is a checkbox — **"Connect to the public libp2p relay
 network"**, on by default:
 
 - **On** (default): the browser bootstraps from the public relay and finds peers
@@ -72,9 +84,8 @@ network"**, on by default:
   can find it; the only way in or out is an invite you exchange yourself, so the
   panel opens by itself.
 
-It is deliberately **not** one of the "I understand…" boxes and never blocks the
-proceed button: those are acknowledgements, this is a choice, and unticking it is
-a valid way to continue rather than a refusal to consent.
+It never blocks the button: it is a choice, and unticking it is a valid way to
+continue rather than a refusal to consent.
 
 The choice is stored per browser (`localStorage`), because consent can be
 remembered — in which case the modal never renders again and the node starts

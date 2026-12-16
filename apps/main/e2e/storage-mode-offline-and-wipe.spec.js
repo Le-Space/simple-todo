@@ -72,8 +72,9 @@ test.describe('Storage mode', () => {
 			});
 
 			await context.setOffline(true);
+			// Kept in this browser, the decision is kept too: the app starts without
+			// the dialog, and with the relay switched off as chosen.
 			await page.reload();
-			await acceptConsent(page, { mode: 'indexeddb', relay: false });
 			await expect(page.getByText(todo, { exact: true })).toBeVisible({ timeout: 60_000 });
 		} finally {
 			await context.setOffline(false);
@@ -95,7 +96,13 @@ test.describe('Storage mode', () => {
 			test.skip(written === null, 'This browser cannot enumerate IndexedDB.');
 			expect(written?.length).toBeGreaterThan(0);
 
+			// Kept in this browser, the dialog does not come back on its own; the "?"
+			// in the header brings it, over the running app.
 			await page.reload();
+			await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({
+				timeout: 60_000
+			});
+			await page.getByTestId('intro-reopen').click();
 			await acceptConsent(page, { mode: 'memory' });
 
 			// Asserted against IndexedDB, not the list: the UI would look empty

@@ -185,7 +185,7 @@
 			"relayOff": "Es wird kein Relay kontaktiert. Ohne eines muss das andere Gerät aus diesem Netz erreichbar sein.",
 			"persistent": "Ihre Aufgaben bleiben in diesem Browser und überstehen einen Neustart — in einer geteilten, unverschlüsselten Datenbank.",
 			"memory": "Ihre Aufgaben liegen nur im Arbeitsspeicher und sind beim Neuladen weg. Die Datenbank ist so oder so geteilt und unverschlüsselt.",
-			"cookies": "Es werden keine Tracking-Cookies verwendet. Wenn Sie „Nicht mehr anzeigen“ anhaken, ist genau diese Entscheidung das Einzige, was auf diesem Gerät gespeichert wird."
+			"cookies": "Es werden keine Tracking-Cookies verwendet. In diesem Browser behalten, bleibt auch Ihre Entscheidung zu starten, und dieser Dialog kommt nicht wieder; nur im Arbeitsspeicher fragt er erneut."
 		},
 		"element": {
 			"checkHeading": "Dieser Browser, in diesem Netz",
@@ -226,6 +226,16 @@
 		"relayReachable": "{count} bekannte Relays haben geantwortet. Es wurde kein Verzeichnis abgefragt.",
 		"relayDiscovered": "{count} Relays im Verzeichnis gefunden — die mit dieser App ausgelieferten blieben stumm.",
 		"proceedNeedsAccept": "Bitte zustimmen, um fortzufahren",
-		"showNotice": "Hinweis anzeigen"
+		"showNotice": "Hinweis anzeigen",
+		"title": "Eine Aufgabenliste, die in Ihren Browsern lebt",
+		"promise": "Ihre Aufgaben gehen von Browser zu Browser, ohne dass ein Server von uns sie aufbewahrt. Öffnen Sie die App auf einem zweiten Gerät, ist die Liste auch dort.",
+		"summary": {
+			"open": "Die Liste ist geteilt und nicht verschlüsselt: Wer sie erreicht, kann sie lesen und hineinschreiben.",
+			"openTechnical": "Die Liste ist ein geteiltes OrbitDB-Log mit write: [\"*\"], unverschlüsselt: Jeder Peer, der es repliziert, kann es lesen und anhängen.",
+			"relayOn": "Relays machen Ihre Geräte miteinander bekannt und behalten unter Umständen eine Kopie der Liste für das nächste.",
+			"relayOff": "Kein Relay: Das andere Gerät muss dieses direkt erreichen, über einen QR-Code oder eine kopierte Einladung.",
+			"kept": "In diesem Browser behalten, bleiben Ihre Aufgaben nach einem Neustart da; wer die Website-Daten löscht, verliert sie.",
+			"memory": "Nur im Arbeitsspeicher: Beim Neuladen beginnt alles von vorn, und dieser Dialog fragt erneut."
+		}
 	}
 }

@@ -46,6 +46,7 @@
 		NETWORK_CAVEATS,
 		NETWORK_CHECK,
 		deferNetworkCheck,
+		hideIntroSections,
 		withoutNetworkCheck
 	} from './qr-intro-network.js';
 
@@ -208,6 +209,25 @@
 	let measureNetwork = null;
 
 	$: if (accepted && measureNetwork) void measureNetwork();
+
+	/*
+		The short form has no tick to wait for: its press is the consent and
+		closes the dialog. Where the chapter wants the network check (main), the
+		check gets a button of its own on the settings screen -- that press is
+		the consent to the STUN query -- and its verdict shows there, not over the
+		first screen.
+	*/
+	let networkChecked = false;
+	function checkNetwork() {
+		networkChecked = true;
+		void measureNetwork?.();
+	}
+	$: if (ready && compact && networkCheck === 'deferred') {
+		hideIntroSections(
+			introEl,
+			networkChecked && view === 'settings' ? [] : [NETWORK_CHECK, NETWORK_CAVEATS]
+		);
+	}
 
 	$: strings = {
 		.../** @type {Record<string, unknown>} */ (elementStrings ?? {}),
@@ -679,6 +699,27 @@
 			</button>
 			<div class="mt-2 flex flex-col gap-3">
 				<slot name="advanced" />
+				{#if networkCheck === 'deferred'}
+					<div class="border-border rounded-lg border p-3" data-testid="consent-network-row">
+						<button
+							type="button"
+							on:click={checkNetwork}
+							disabled={networkChecked}
+							data-testid="consent-network-check"
+							class="border-border text-heading hover:bg-surface-2 rounded-md border px-3 py-1.5 text-sm font-medium disabled:opacity-60"
+						>
+							{networkChecked
+								? short('networkChecked', 'Network checked, see below')
+								: short('networkCheck', 'Check this network')}
+						</button>
+						<span class="text-faint mt-1.5 block text-xs">
+							{short(
+								'networkCheckHint',
+								'Whether this network lets another device connect to this browser directly. The press asks STUN servers at Google and Cloudflare which address this browser is seen from; nothing is asked before it.'
+							)}
+						</span>
+					</div>
+				{/if}
 				<label class="border-border flex cursor-pointer items-start gap-2.5 rounded-lg border p-3">
 					<input
 						type="checkbox"

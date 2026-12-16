@@ -111,7 +111,12 @@ export const uiMessages = {
 				stepCancelled:
 					'Stopped before the next passkey prompt. Nothing was started: press the button to try again.',
 				stepCancelledCreated:
-					'Stopped before the next passkey prompt. Your new passkey exists already: “Sign in with your passkey and start” goes on with it.'
+					'Stopped before the next passkey prompt. Your new passkey exists already: “Sign in with your passkey and start” goes on with it.',
+				// The network check of the short form, on its settings screen (main).
+				networkCheck: 'Check this network',
+				networkChecked: 'Network checked, see below',
+				networkCheckHint:
+					'Whether this network lets another device connect to this browser directly. The press asks STUN servers at Google and Cloudflare which address this browser is seen from; nothing is asked before it.'
 			}
 		}
 	},
@@ -203,7 +208,11 @@ export const uiMessages = {
 				stepCancelled:
 					'Vor der nächsten Passkey-Abfrage angehalten. Gestartet wurde nichts: Mit dem Knopf geht es noch einmal los.',
 				stepCancelledCreated:
-					'Vor der nächsten Passkey-Abfrage angehalten. Ihr neuer Passkey ist schon angelegt: Mit „Mit Passkey anmelden und starten“ geht es damit weiter.'
+					'Vor der nächsten Passkey-Abfrage angehalten. Ihr neuer Passkey ist schon angelegt: Mit „Mit Passkey anmelden und starten“ geht es damit weiter.',
+				networkCheck: 'Dieses Netzwerk prüfen',
+				networkChecked: 'Netzwerk geprüft, siehe unten',
+				networkCheckHint:
+					'Ob ein anderes Gerät diesen Browser in diesem Netzwerk direkt erreichen kann. Der Klick fragt STUN-Server bei Google und Cloudflare, unter welcher Adresse dieser Browser zu sehen ist; vorher wird nichts gefragt.'
 			}
 		}
 	}

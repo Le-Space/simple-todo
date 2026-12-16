@@ -54,8 +54,9 @@ test.describe('Storage mode', () => {
 
 			// Consent was not remembered, so the modal returns — proving the choice
 			// itself survives in localStorage rather than only for this page view.
+			// Kept in this browser, the decision is kept too: the app starts without
+			// the dialog.
 			await keptPage.reload();
-			await acceptConsent(keptPage, 'indexeddb');
 			await expect(keptPage.getByText(kept, { exact: true })).toBeVisible({ timeout: 60_000 });
 
 			const lostPage = await ephemeral.newPage();

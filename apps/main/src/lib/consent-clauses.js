@@ -24,3 +24,23 @@ export const clauses = (state) => {
 		t('consent.clause.cookies')
 	].filter(Boolean);
 };
+
+/**
+ * The start dialog's short form: three sentences under the promise, the gist
+ * of `clauses` for somebody outside the tutorial. The full statement stays on
+ * the dialog's second screen, unabridged; what is accepted is still all of it.
+ *
+ * What a person has to know before the first todo: who else can see the list,
+ * how this browser finds the others, and what a reload keeps.
+ *
+ * @param {{ relay?: boolean, persistent?: boolean, technical?: boolean }} state
+ * @returns {string[]}
+ */
+export const summary = (state) => {
+	const t = get(_);
+	return [
+		t(state.technical ? 'consent.summary.openTechnical' : 'consent.summary.open'),
+		state.relay ? t('consent.summary.relayOn') : t('consent.summary.relayOff'),
+		state.persistent ? t('consent.summary.kept') : t('consent.summary.memory')
+	];
+};

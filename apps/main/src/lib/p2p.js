@@ -167,6 +167,16 @@ function createHeliaWithLibp2p(libp2pNode, stores = {}) {
 }
 
 /**
+ * The Level stores the running node was built with, if any. Helia stops only
+ * what is startable, and these are not: left open, their IndexedDB databases
+ * refuse to be deleted, so a switch to "in memory only" over a running app
+ * would leave the blocks behind. `stopP2P` closes them.
+ *
+ * @type {{ blockstore?: any, datastore?: any }}
+ */
+let persistentStores = {};
+
+/**
  * Level-backed stores for the persistent choice, or nothing for in-memory.
  *
  * Imported lazily so a browser that stays in memory never downloads the Level
@@ -257,7 +267,8 @@ export async function initializeP2P(options = /** @type {{ todoDbAddress?: strin
 		// Create Helia (IPFS) instance
 		setInitializationProgress(2);
 		const persistent = getPersistentStorageEnabled();
-		helia = await createHeliaWithLibp2p(libp2p, await createPersistentStores()).start();
+		persistentStores = await createPersistentStores();
+		helia = await createHeliaWithLibp2p(libp2p, persistentStores).start();
 		console.log(`✅ Helia created (${persistent ? 'IndexedDB via Level' : 'in memory'})`);
 
 		// Create OrbitDB instance
@@ -323,7 +334,8 @@ export async function restartP2P() {
 	await initializeP2P({ todoDbAddress: shouldPreserveActiveTodoDb ? activeTodoDbAddress : '' });
 }
 
-async function stopP2P() {
+/** Stop libp2p, Helia and OrbitDB, and let go of their databases. */
+export async function stopP2P() {
 	setInitializationProgress(0);
 	libp2pStore.set(null);
 	peerIdStore.set(null);
@@ -338,6 +350,9 @@ async function stopP2P() {
 	libp2p = null;
 
 	await Promise.allSettled(resources.map((resource) => resource?.stop?.() ?? resource?.close?.()));
+	const stores = persistentStores;
+	persistentStores = {};
+	await Promise.allSettled([stores.blockstore?.close?.(), stores.datastore?.close?.()]);
 
 	todosStore.set([]);
 }

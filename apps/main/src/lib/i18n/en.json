@@ -185,7 +185,7 @@
 			"relayOff": "No relay is contacted. Without one, the other device has to be reachable from this network.",
 			"persistent": "Your todos are kept in this browser and survive a restart, in a shared and unencrypted database.",
 			"memory": "Your todos live in memory only and are gone when this page reloads. The database is shared and unencrypted either way.",
-			"cookies": "No tracking cookies are used. If you tick \"don't show this again\", that choice is the only thing saved on this device."
+			"cookies": "No tracking cookies are used. Kept in this browser, your decision to start is kept too, and this dialog does not come back; in memory only, it asks again."
 		},
 		"element": {
 			"checkHeading": "This browser, on this network",
@@ -226,6 +226,16 @@
 		"relayReachable": "{count} known relays answered. No directory was queried.",
 		"relayDiscovered": "{count} relays found in the directory - the ones shipped with this app stayed silent.",
 		"proceedNeedsAccept": "Please accept to continue",
-		"showNotice": "Show the notice"
+		"showNotice": "Show the notice",
+		"title": "A todo list that lives in your browsers",
+		"promise": "Your todos go from browser to browser, with no server of ours keeping them. Open the app on a second device, and the list is there too.",
+		"summary": {
+			"open": "The list is shared and not encrypted: anyone who reaches it can read it and write to it.",
+			"openTechnical": "The list is one shared OrbitDB log with write: [\"*\"], unencrypted: any peer that replicates it can read it and append to it.",
+			"relayOn": "Relays introduce your devices to each other and may keep a copy of the list for the next one.",
+			"relayOff": "No relay: the other device has to reach this one directly, through a QR code or a copied invite.",
+			"kept": "Kept in this browser, your todos survive a restart; clearing the site data loses them.",
+			"memory": "In memory only: a reload starts over, and this dialog asks again."
+		}
 	}
 }
