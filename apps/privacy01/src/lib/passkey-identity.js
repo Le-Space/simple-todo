@@ -159,6 +159,9 @@ export async function recoverPasskeyCredential({ onTouch } = {}) {
 			signingKeyType: SIGNING_KEY_TYPE
 		});
 	} catch (error) {
+		// Somebody stopped between the restore's two prompts (the step dialog):
+		// that is their answer, not the authenticator's, and the start says so.
+		if (error instanceof PasskeyStepCancelled) throw error;
 		console.warn('the authenticator could not answer for an identity:', error);
 		return null;
 	}

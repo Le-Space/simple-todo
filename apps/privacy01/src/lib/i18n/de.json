@@ -26,7 +26,7 @@
 			"keyIsForever": "Wenn Sie jemandem Zugang geben, bekommt diese Person eine Kopie des Schlüssels. Zurückholen lässt sie sich nicht, und sie öffnet auch alles, was vorher geschrieben wurde.",
 			"identityPasskey": "Ihr Passkey weist Sie gegenüber den anderen Geräten aus. Niemand sonst kann in Ihrem Namen schreiben.",
 			"identityAnonymous": "Sie verwenden eine zufällige Identität, die es nur in diesem Browser gibt. Schließen Sie ihn, ist sie weg.",
-			"cookies": "Es werden keine Tracking-Cookies verwendet. Wenn Sie \"nicht mehr anzeigen\" ankreuzen, ist diese Entscheidung das Einzige, was auf diesem Gerät gespeichert wird.",
+			"cookies": "Es werden keine Tracking-Cookies verwendet. In diesem Browser behalten, bleibt auch Ihre Entscheidung zu starten, und dieser Dialog kommt nicht wieder; nur im Arbeitsspeicher fragt er erneut.",
 			"identityAnonymousKept": "Sie verwenden eine zufällige Identität, die es nur in diesem Browser gibt. Er behält sie, bis Sie die Website-Daten löschen; nichts verbindet sie mit Ihnen.",
 			"storageMemory": "Sie haben „nur im Arbeitsspeicher“ gewählt: Auf diesem Gerät wird nichts abgelegt, und beim Neuladen fängt dieser Browser von vorn an.",
 			"storagePersistent": "Sie haben „in diesem Browser behalten“ gewählt: Die Listen bleiben nach dem Neuladen da. Die geteilte Liste liegt unverschlüsselt im Speicher dieses Browsers, eine eigene Liste versiegelt mit ihrem Schlüssel – und wer den Speicher löscht, verliert beide."
@@ -101,6 +101,28 @@
 		"storageMemoryLabel": "Nur im Arbeitsspeicher",
 		"storageMemoryHint": "Die Aufgaben liegen in einer geteilten, unverschlüsselten OrbitDB-Datenbank im Arbeitsspeicher und sind beim Neuladen oder Beenden weg.",
 		"storagePersistentLabel": "IndexedDB",
-		"storagePersistentHint": "Mir ist klar, dass die Aufgaben in einer geteilten, unverschlüsselten OrbitDB-Datenbank in der IndexedDB des Browsers liegen und einen Neustart überdauern."
+		"storagePersistentHint": "Mir ist klar, dass die Aufgaben in einer geteilten, unverschlüsselten OrbitDB-Datenbank in der IndexedDB des Browsers liegen und einen Neustart überdauern.",
+		"title": "Private Listen, versiegelt mit einem Schlüssel",
+		"promise": "Legen Sie eine eigene Liste an, die nur lesen kann, wen Sie hineinlassen. Alle anderen mit ihrer Adresse, auch der Relay, der sie aufbewahrt, können sie kopieren, aber die Aufgaben darin nicht lesen.",
+		"summary": {
+			"lists": "Eine Liste, die Sie anlegen, ist verschlüsselt. Die geteilte Liste hinter den drei spanischen Wörtern ist es nicht: Wer die Wörter hat, kann sie lesen.",
+			"listsTechnical": "Eine eigene Liste wird mit AES-GCM versiegelt, mit einer neuen Nonce je Eintrag. Die geteilte Mnemonic-Liste bleibt absichtlich im Klartext, damit mehrere Browser an ihr arbeiten können.",
+			"access": "Wen Sie hineinlassen, bekommt eine Kopie des Schlüssels. Entfernen Sie die Person, wechselt der Schlüssel für alles Weitere – was sie vorher lesen konnte, bleibt für sie lesbar.",
+			"accessTechnical": "Hineinlassen versiegelt eine Kopie des Listenschlüssels an den veröffentlichten X25519-Schlüssel der Person. Entfernen beginnt eine neue Schlüsselepoche; ein übergebener Schlüssel lässt sich nicht zurückholen.",
+			"kept": "In diesem Browser behalten, bleiben Ihre Listen und ihre Schlüssel nach dem Neuladen da. Wer die Website-Daten löscht, verliert beide.",
+			"keptTechnical": "In diesem Browser behalten: Die OrbitDB-Logs liegen in IndexedDB, die Listenschlüssel versiegelt daneben, unter einem Schlüssel aus der PRF-Ausgabe Ihres Passkeys oder, ohne PRF, einem Schlüssel in IndexedDB. Wer die Website-Daten löscht, verliert sie.",
+			"memory": "Nur im Arbeitsspeicher: Auf diesem Gerät bleibt nichts, und beim Neuladen beginnt alles von vorn."
+		},
+		"identityLabelDefault": "Privacy-Todo",
+		"identityLabelTitle": "Name des neuen Passkeys",
+		"identityLabelHint": "Nur eine Bezeichnung für die Passkey-Auswahl. Ihre Identität ergibt sich aus dem Schlüssel, nicht aus diesem Namen. Zwei Personen auf diesem Gerät dürfen denselben Namen verwenden."
+	},
+	"passkeyStep": {
+		"purposes": {
+			"prf": {
+				"title": "Jetzt die Schlüssel, die unterschreiben und Ihre Listen öffnen",
+				"why": "Ihr Passkey gibt der App ein Geheimnis, und daraus entstehen zwei Schlüssel: der, der unterschreibt, was Sie schreiben, und der, der die mit Ihnen geteilten privaten Listen öffnet. Derselbe Passkey gibt auf jedem Gerät dieselben Schlüssel."
+			}
+		}
 	}
 }

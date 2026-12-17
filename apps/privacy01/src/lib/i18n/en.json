@@ -26,7 +26,7 @@
 			"keyIsForever": "When you give somebody access, they get a copy of the key. It cannot be taken back afterwards, and it opens everything written before as well.",
 			"identityPasskey": "Your passkey identifies you to the other devices. Nobody else can write as you.",
 			"identityAnonymous": "You are using a random identity that exists only in this browser. Close it and it is gone.",
-			"cookies": "No tracking cookies are used. If you tick \"don't show this again\", that choice is the only thing saved on this device.",
+			"cookies": "No tracking cookies are used. Kept in this browser, your decision to start is kept too, and this dialog does not come back; in memory only, it asks again.",
 			"identityAnonymousKept": "You are using a random identity that exists only in this browser. It keeps it until you clear the site data; nothing links it to you.",
 			"storageMemory": "You chose \"in memory only\": nothing is written to this device, and this browser starts over when the page reloads.",
 			"storagePersistent": "You chose \"keep them in this browser\": the lists survive a reload. The shared list sits unencrypted in this browser’s storage, a list of your own sealed with its key – and clearing the storage loses both."
@@ -101,6 +101,28 @@
 		"storageMemoryLabel": "In Memory Only",
 		"storageMemoryHint": "Todos are stored in a shared, unencrypted OrbitDB database in memory and will be deleted on app reload or on exit.",
 		"storagePersistentLabel": "IndexedDB",
-		"storagePersistentHint": "I understand todos are stored in a shared, unencrypted OrbitDB database in the browser's IndexedDB and will persist between app restarts or after app exit."
+		"storagePersistentHint": "I understand todos are stored in a shared, unencrypted OrbitDB database in the browser's IndexedDB and will persist between app restarts or after app exit.",
+		"title": "Private lists, sealed with a key",
+		"promise": "Make a list of your own that only the people you let in can read. Anyone else who has its address, the relay that stores it included, can copy it but cannot read the todos in it.",
+		"summary": {
+			"lists": "A list you create is encrypted. The shared list behind the three Spanish words is not: anyone with those words can read it.",
+			"listsTechnical": "A list you create is sealed with AES-GCM, a fresh nonce per entry. The shared mnemonic list stays in the clear on purpose, so several browsers can work on it.",
+			"access": "Letting somebody in gives them a copy of the key. Removing them changes the key for what comes next, but what they could read before stays readable to them.",
+			"accessTechnical": "Letting somebody in seals a copy of the list key to their published X25519 key. A removal starts a new key epoch; a key handed over cannot be taken back.",
+			"kept": "Kept in this browser, your lists and their keys survive a reload. Clearing the site data loses both.",
+			"keptTechnical": "Kept in this browser: the OrbitDB logs sit in IndexedDB, the list keys sealed beside them, under a key from your passkey's PRF output or, without PRF, a key kept in IndexedDB. Clearing the site data loses them.",
+			"memory": "In memory only: nothing stays on this device, and a reload starts over."
+		},
+		"identityLabelDefault": "Privacy-Todo",
+		"identityLabelTitle": "Name of the new passkey",
+		"identityLabelHint": "Only a label for the passkey picker. Your identity comes from the key, not from this name — two people on this device may use the same one."
+	},
+	"passkeyStep": {
+		"purposes": {
+			"prf": {
+				"title": "Now the keys that sign and open your lists",
+				"why": "Your passkey gives the app a secret, and two keys come from it: the one that signs what you write, and the one that opens the private lists shared with you. The same passkey gives the same keys on every device."
+			}
+		}
 	}
 }
