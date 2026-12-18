@@ -85,4 +85,44 @@ describe('the form for a new todo (escrow01)', () => {
 		await expect.poll(() => added.length).toBe(1);
 		expect(added[0]).toMatchObject({ text: 'Unterlagen anfordern', delegateDid: null });
 	});
+
+	// #187: the lock is a transaction, and offline there is nobody to send it to.
+	it('offline, says in one line that budgets need a network and adds no todo with an amount', async () => {
+		/** @type {any[]} */
+		const added = [];
+		render(
+			AddTodoForm,
+			withEvents({
+				props: { delegationEnabled: true, budgetEnabled: true, budgetOffline: true },
+				events: { add: (/** @type {CustomEvent} */ event) => added.push(event.detail) }
+			})
+		);
+
+		await page.getByTestId('add-todo-delegate-toggle').click();
+		await expect
+			.element(page.getByTestId('add-todo-budget-offline'))
+			.toHaveTextContent('Budgets need a network');
+
+		await page.getByPlaceholder('What needs to be done?').fill('Unterlagen prüfen');
+		await page.getByTestId('add-todo-delegate-did').fill('did:key:z6MkexampleDelegate');
+		// Without an amount the todo is an ordinary delegated one, and that is
+		// written to this device like any other.
+		await expect.element(page.getByTestId('add-todo-submit')).toBeEnabled();
+
+		// With one, it is not added: the amount can only be set now, so adding
+		// the todo without it would lose the budget for good.
+		await page.getByTestId('add-todo-budget').fill('500,00');
+		await expect.element(page.getByTestId('add-todo-submit')).toBeDisabled();
+		// Enter in the text field is the other way to submit.
+		page
+			.getByPlaceholder('What needs to be done?')
+			.element()
+			.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+		expect(added).toHaveLength(0);
+
+		await page.getByTestId('add-todo-budget').fill('');
+		await page.getByTestId('add-todo-submit').click();
+		await expect.poll(() => added.length).toBe(1);
+		expect(added[0]).toMatchObject({ budgetAmount: null });
+	});
 });

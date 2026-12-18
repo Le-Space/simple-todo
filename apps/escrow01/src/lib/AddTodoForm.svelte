@@ -26,6 +26,13 @@
 	/** Whether the budget service really encrypts. The fake does not, and says so. */
 	export let budgetConfidential = false;
 	/**
+	 * escrow01 (#187): this device has no network, so no budget can be locked.
+	 * The field stays, with one line saying why, and a todo carrying an amount
+	 * is not added: a budget can only be set while the todo is created, so
+	 * adding it without one would drop the amount for good.
+	 */
+	export let budgetOffline = false;
+	/**
 	 * escrow01: on a list without delegation -- the shared three-word list --
 	 * say where delegation and budgets are, with the button that gets there.
 	 * Without it, the form simply lacks them and nothing explains why.
@@ -50,10 +57,12 @@
 	$: withBudget = offerBudget && budgetInput.trim() !== '';
 	$: budgetUnits = parseAmount(budgetInput, { decimals: budgetDecimals, locale: $locale ?? 'en' });
 	$: if (!withBudget) budgetError = null;
+	$: lockOffline = withBudget && budgetOffline;
 
 	function handleSubmit() {
 		if (!inputText || inputText.trim() === '') return;
 
+		if (lockOffline) return;
 		if (withBudget) {
 			// Nothing is written until the budget is something that can be locked:
 			// a todo whose budget cannot even start would only have to be cleaned up.
@@ -223,6 +232,11 @@
 								{budgetError}
 							</p>
 						{/if}
+						{#if budgetOffline}
+							<p class="mt-1 text-sm text-text" role="status" data-testid="add-todo-budget-offline">
+								{$_('budget.offline')}
+							</p>
+						{/if}
 						<!-- The deadline above is the escrow's too: what it means for the money. -->
 						<p class="mt-1.5 text-xs text-faint" data-testid="add-todo-budget-refund">
 							{$_('budget.form.refundHint')}
@@ -260,7 +274,7 @@
 				     which shape the form is in to submit it. -->
 				<button
 					on:click={handleSubmit}
-					{disabled}
+					disabled={disabled || lockOffline}
 					data-testid="add-todo-submit"
 					class="rounded-md bg-coral-500 px-6 py-2 font-medium text-white transition-colors hover:bg-coral-600 disabled:cursor-not-allowed disabled:bg-faint"
 				>

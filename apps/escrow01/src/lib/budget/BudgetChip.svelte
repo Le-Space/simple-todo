@@ -37,9 +37,11 @@
 				? $_('budget.chip.expired')
 				: $amount.state === 'locked'
 					? $_('budget.chip.locked')
-					: $amount.state === 'hidden'
-						? $_('budget.chip.hidden')
-						: '';
+					: $amount.state === 'offline'
+						? $_('budget.offline')
+						: $amount.state === 'hidden'
+							? $_('budget.chip.hidden')
+							: '';
 </script>
 
 {#if status !== 'none'}

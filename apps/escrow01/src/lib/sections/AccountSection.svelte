@@ -3,6 +3,7 @@
 	// the chain and the way to the auditor view. Moved out of +page.svelte as it
 	// was; the <section> around it stays on the page with the other tabs.
 	import { _ } from '$lib/i18n/index.js';
+	import { onlineStore } from '$lib/online.js';
 	import { ownDidStore } from '$lib/p2p-stores.js';
 	import {
 		accountStatusStore,
@@ -25,6 +26,10 @@
 	// reads as an explanation of the number above it. Unknown counts as empty:
 	// before the first read there is nothing to contradict.
 	$: showFundingHint = !($balanceStore.state === 'ready' && ($balanceStore.units ?? 0n) > 0n);
+	// #187: the account is looked up and created on the chain. Without a
+	// network nothing is asked (`prepareBudgetAccount` waits), and the card
+	// says so rather than showing a search that is not running.
+	$: offline = !$onlineStore;
 </script>
 
 <div
@@ -85,13 +90,17 @@
 				<button
 					type="button"
 					on:click={() => void prepareBudgetAccount({ intent: 'search' })}
-					class="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text hover:text-heading"
+					disabled={offline}
+					title={offline ? $_('budget.offline') : undefined}
+					class="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text hover:text-heading disabled:cursor-not-allowed disabled:opacity-50"
 					data-testid="chain-account-search">{$_('sections.account.accountSearch')}</button
 				>
 				<button
 					type="button"
 					on:click={() => void prepareBudgetAccount({ intent: 'create' })}
-					class="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text hover:text-heading"
+					disabled={offline}
+					title={offline ? $_('budget.offline') : undefined}
+					class="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text hover:text-heading disabled:cursor-not-allowed disabled:opacity-50"
 					data-testid="chain-account-create">{$_('sections.account.accountCreate')}</button
 				>
 			</div>
@@ -105,9 +114,15 @@
 			<button
 				type="button"
 				on:click={() => void prepareBudgetAccount()}
-				class="mt-3 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text hover:text-heading"
+				disabled={offline}
+				title={offline ? $_('budget.offline') : undefined}
+				class="mt-3 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text hover:text-heading disabled:cursor-not-allowed disabled:opacity-50"
 				data-testid="chain-account-retry">{$_('sections.account.accountRetry')}</button
 			>
+		{:else if offline}
+			<p class="mt-1 text-sm text-text" role="status" data-testid="chain-account-offline">
+				{$_('budget.offline')}
+			</p>
 		{:else}
 			<p class="mt-1 flex items-center gap-2 text-sm text-text">
 				<span

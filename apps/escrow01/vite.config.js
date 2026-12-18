@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { readFileSync } from 'fs';
 import { chapterCommit } from '@simple-todo/todo/node/chapter-commit.js';
 import { englishLinkPreview } from './english-link-preview.js';
+import { chainOnlyFileList } from './chain-only-files.js';
 
 // update version in package.json and title
 const file = fileURLToPath(new URL('package.json', import.meta.url));
@@ -69,6 +70,8 @@ export default defineConfig({
 	plugins: [
 		// /en/: the same link preview in English (english-link-preview.js).
 		englishLinkPreview(),
+		// What the service worker leaves on the network (chain-only-files.js).
+		chainOnlyFileList(),
 		tailwindcss(),
 		sveltekit(),
 		nodePolyfills(

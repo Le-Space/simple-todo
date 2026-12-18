@@ -7,6 +7,7 @@
 	import ErrorAlert from '$lib/ErrorAlert.svelte';
 	import TechnicalExplanation from '../TechnicalExplanation.svelte';
 	import { budgetErrorCode, formatAmount } from './budget.js';
+	import { onlineStore } from '../online.js';
 	import {
 		accountStatusStore,
 		budgetInfo,
@@ -20,11 +21,17 @@
 
 	/** @type {import('./budget-service.js').AuditorEscrow[]} */
 	let rows = [];
-	/** @type {'loading' | 'ready' | 'expired' | 'locked' | 'error'} */
+	/** @type {'loading' | 'ready' | 'expired' | 'locked' | 'error' | 'offline'} */
 	let state = 'loading';
 	let renewing = false;
 
 	async function load() {
+		// #187: the locks are read from the chain; without a network nobody is
+		// asked, and the view says so.
+		if (!$onlineStore) {
+			state = 'offline';
+			return;
+		}
 		state = 'loading';
 		try {
 			rows = await budgetService.listEscrowsForAuditor();
@@ -72,6 +79,13 @@
 
 	function reloadIfExpired() {
 		if (state === 'expired' || state === 'locked') void load();
+	}
+
+	// Back on the network: what was not asked is asked now.
+	$: if ($onlineStore) reloadIfOffline();
+
+	function reloadIfOffline() {
+		if (state === 'offline') void load();
 	}
 
 	/** @param {import('./budget-service.js').BudgetParty} party */
@@ -146,6 +160,10 @@
 	</ErrorAlert>
 {:else if state === 'error'}
 	<ErrorAlert error={$_('budget.auditor.error')} />
+{:else if state === 'offline'}
+	<div data-testid="auditor-offline">
+		<ErrorAlert type="info" error={$_('budget.offline')} />
+	</div>
 {/if}
 
 <section class="mb-6 rounded-lg bg-surface p-6 shadow-md" data-testid="auditor-view">

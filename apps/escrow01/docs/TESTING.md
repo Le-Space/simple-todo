@@ -63,6 +63,23 @@ What this chapter adds is tested on three levels:
   in FHEVM mock mode. The Sepolia smoke tests (`npm run smoke:sepolia:dry`,
   `npm run smoke:sepolia`) are in [contracts/README.md](../contracts/README.md#sepolia-runbook).
 
+## Without a network
+
+`e2e/offline.spec.js` takes the network away and reloads (#187). With "Keep in this browser", the
+open list and its todos come back, with and without a passkey, and no peer is connected; a todo
+written offline survives another reload. Budget controls are switched off and one line says that
+budgets need a network. The spec also reads the service worker's cache: the document and the app's
+chunks are there, the demo film, the link-preview cards and the other chapters' manifests are not,
+and `/en/` is not answered with the app's document.
+
+It runs against the fake, whose build has none of Zama's FHE chunks. That those are left out of the
+precache was measured on a build with `VITE_BUDGET_SERVICE=zama`: the worker fetches ahead 4.2 MiB
+(1.3 MiB compressed) instead of 9.0 MiB, and the film's 12.4 MiB not at all
+([`chain-only-files.js`](../chain-only-files.js)).
+
+A spec that intercepts requests to this origin (`page.route`) does not see the ones the service
+worker makes. It has to open its context with `serviceWorkers: 'block'`.
+
 ## Specs CI leaves out
 
 `manual-multiaddr-connection.spec.js`, inherited from `main`, joined `ci.specs` after it passed on

@@ -7,6 +7,7 @@
 	import { derived } from 'svelte/store';
 	import { _, locale, json } from '$lib/i18n/index.js';
 	import { initializationStore, ownDidStore } from '$lib/p2p-stores.js';
+	import { onlineStore } from '$lib/online.js';
 	import OnePasskeyIntro from '$lib/OnePasskeyIntro.svelte';
 	import StartChoices from '@simple-todo/ui/StartChoices.svelte';
 	import KeepInBrowser from '$lib/KeepInBrowser.svelte';
@@ -1094,6 +1095,7 @@
 			budgetToken={budgetInfo.token.symbol}
 			budgetDecimals={budgetInfo.token.decimals}
 			budgetConfidential={budgetInfo.confidential}
+			budgetOffline={!$onlineStore}
 			offerPrivateList={$initializationStore.isInitialized && !homeListOpening}
 			{privateListBusy}
 			on:createPrivateList={handleCreatePrivateList}

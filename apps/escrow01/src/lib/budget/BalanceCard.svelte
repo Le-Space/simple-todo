@@ -38,6 +38,10 @@
 				<p class="mt-1 text-sm text-text">{$_('budget.notice.expiredTitle')}</p>
 			{:else if balance.state === 'locked'}
 				<p class="mt-1 text-sm text-text">{$_('budget.notice.lockedTitle')}</p>
+			{:else if balance.state === 'offline'}
+				<p class="mt-1 text-sm text-text" data-testid="budget-balance-offline">
+					{$_('budget.offline')}
+				</p>
 			{:else if balance.state === 'hidden'}
 				<p class="mt-1 text-sm text-text">{$_('budget.balance.hidden')}</p>
 			{:else}

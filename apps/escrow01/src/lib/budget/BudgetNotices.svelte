@@ -10,6 +10,7 @@
 	import ErrorAlert from '$lib/ErrorAlert.svelte';
 	import TechnicalExplanation from '../TechnicalExplanation.svelte';
 	import { delegatedWriteAuthStore } from '../delegated-write-auth.js';
+	import { onlineStore } from '../online.js';
 	import {
 		budgetInfo,
 		budgetNoticeRetryable,
@@ -35,6 +36,9 @@
 	let decryptTimer = null;
 
 	$: auth = $delegatedWriteAuthStore;
+	// #187: without a network the buttons below would each start a request
+	// nobody can answer; one line says so instead.
+	$: offline = !$onlineStore;
 	$: notice = $budgetNoticeStore;
 	$: awaitingLock = auth.state === 'awaiting' && auth.action === 'budget-lock';
 	// Sealed is not expired: the same key opens with one touch and nothing is
@@ -101,6 +105,17 @@
 </script>
 
 <div data-testid="budget-notices">
+	{#if offline && active}
+		<p
+			class="mb-4 flex items-start gap-2.5 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm text-text"
+			role="status"
+			data-testid="budget-offline"
+		>
+			<BudgetIcon name="shield" size={14} className="mt-0.5 shrink-0 text-faint" />
+			{$_('budget.offline')}
+		</p>
+	{/if}
+
 	{#if awaitingLock}
 		<ErrorAlert type="info" error={$_('budget.notice.confirmLock')}>
 			<BudgetIcon slot="icon" name="key" className="mt-0.5 mr-2.5" />
@@ -122,7 +137,8 @@
 						<button
 							type="button"
 							on:click={() => void retryBudgetNotice()}
-							class="rounded-md bg-coral-700 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white hover:bg-coral-800"
+							disabled={offline}
+							class="rounded-md bg-coral-700 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white hover:bg-coral-800 disabled:opacity-50"
 							data-testid="budget-notice-retry">{$_('budget.notice.retry')}</button
 						>
 					{/if}
@@ -197,7 +213,7 @@
 					<button
 						type="button"
 						on:click={unlock}
-						disabled={renewing}
+						disabled={renewing || offline}
 						class="rounded-md bg-coral-700 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white hover:bg-coral-800 disabled:opacity-50"
 						data-testid="budget-unlock-read">{$_('budget.notice.unlock')}</button
 					>
@@ -224,7 +240,7 @@
 					<button
 						type="button"
 						on:click={renew}
-						disabled={renewing}
+						disabled={renewing || offline}
 						class="rounded-md bg-coral-700 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white hover:bg-coral-800 disabled:opacity-50"
 						data-testid="budget-renew-read">{$_('budget.notice.renew')}</button
 					>
