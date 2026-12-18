@@ -53,6 +53,7 @@
 		"identityAnonymous": "Continue without a passkey",
 		"identityAnonymousHint": "Use a random per-browser identity, exactly like the previous chapter.",
 		"identityLabelPlaceholder": "name for this passkey (e.g. Alice)",
+		"identityLabelHint": "Only a label for the passkey picker. Whoever lets you write to a list puts you down under your key, not under this name — two people on this device may use the same one.",
 		"element": {
 			"checkHeading": "This browser, on this network",
 			"checking": "Checking what this network allows…",

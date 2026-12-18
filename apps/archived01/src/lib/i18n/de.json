@@ -59,6 +59,7 @@
 		"identityAnonymous": "Ohne Passkey fortfahren",
 		"identityAnonymousHint": "Eine zufällige Identität nur für diesen Browser, genau wie im vorigen Kapitel.",
 		"identityLabelPlaceholder": "Name für diesen Passkey (z. B. Alice)",
+		"identityLabelHint": "Nur eine Bezeichnung für die Passkey-Auswahl. Ihre Liste gehört dem Schlüssel, nicht diesem Namen. Zwei Personen auf diesem Gerät dürfen denselben Namen verwenden.",
 		"element": {
 			"checkHeading": "Dieser Browser, in diesem Netz",
 			"checking": "Prüfe, was dieses Netz zulässt…",
