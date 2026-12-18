@@ -24,6 +24,7 @@
 	import { describeMoment } from '@simple-todo/todo/moment.js';
 	import { delegationStatus, isDelegationActiveFor } from './delegation.js';
 	import { budgetHoldsTodo, canReleaseBudget } from './budget/budget.js';
+	import { onlineStore } from './online.js';
 	import BudgetChip from './budget/BudgetChip.svelte';
 	import BudgetRowNote from './budget/BudgetRowNote.svelte';
 
@@ -329,7 +330,9 @@
 				<button
 					type="button"
 					on:click={handleReleaseBudget}
-					class="rounded-md bg-coral-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-coral-800"
+					disabled={!$onlineStore}
+					title={$onlineStore ? undefined : $_('budget.offline')}
+					class="rounded-md bg-coral-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-coral-800 disabled:cursor-not-allowed disabled:opacity-50"
 					data-testid="todo-release-budget">{$_('budget.item.release')}</button
 				>
 			{/if}

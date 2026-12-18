@@ -189,6 +189,7 @@
 			"sepolia": "Sepolia-Testnetz"
 		},
 		"demoNotice": "Vorführung ohne Chain: Beträge bleiben unverschlüsselt im Arbeitsspeicher dieses Browsers, und gesendet wird nichts.",
+		"offline": "Budgets brauchen ein Netz: Ohne Verbindung lässt sich nichts sperren oder freigeben und kein Betrag lesen.",
 		"form": {
 			"label": "Budget",
 			"confidential": "(vertraulich)",

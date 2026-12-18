@@ -14,6 +14,7 @@ import { budgetErrorCode, canReleaseBudget, isWellFormedBudget, paidOutSince } f
 import { finishLock, prepareLock, releaseBudgetOf } from './budget-flow.js';
 import { createBudgetService } from './budget-service.js';
 import { confirmDelegatedWrite, withPasskeyPrompt } from '../delegated-write-auth.js';
+import { onlineStore } from '../online.js';
 import { passkeyCredentialStore } from '../p2p-stores.js';
 import { wasRegisteredHere } from '../registered-passkeys.js';
 import { translate } from '../i18n/index.js';
@@ -29,10 +30,11 @@ import {
 /** @typedef {import('./budget.js').Budget} Budget */
 /** @typedef {import('../db-actions.js').TodoItem} TodoItem */
 /**
- * @typedef {{ state: 'idle' | 'decrypting' | 'ready' | 'hidden' | 'expired' | 'locked', units: bigint | null }} AmountState
+ * @typedef {{ state: 'idle' | 'decrypting' | 'ready' | 'hidden' | 'expired' | 'locked' | 'offline', units: bigint | null }} AmountState
  *   `hidden`: this session cannot read it — not a party to the escrow, or an
  *   escrow this browser never saw (the fake keeps them in memory only).
  *   `locked`: the read key is sealed and this session has not opened it.
+ *   `offline`: nobody was asked, because this device has no network.
  */
 /**
  * @typedef {{ action: 'lock' | 'release', code: string, todoKey: string }} BudgetNotice
@@ -48,6 +50,22 @@ const HIDDEN = { state: 'hidden', units: null };
 const EXPIRED = { state: 'expired', units: null };
 /** @type {AmountState} */
 const LOCKED = { state: 'locked', units: null };
+/** @type {AmountState} */
+const OFFLINE = { state: 'offline', units: null };
+
+/**
+ * Budgets need a network (#187): a lock and a release are transactions, and an
+ * amount is decrypted with Zama's relayer. Without one the app is still open,
+ * from the service worker and IndexedDB, and what it must not do is wait on a
+ * request nobody can answer. So nothing below is sent while the browser says
+ * it is offline; the page disables what would send, and says why in one line
+ * (`budget.offline`).
+ *
+ * The in-memory fake needs no network and is held to the same rule: it stands
+ * in for the chain in every state the page shows, this one included, and it is
+ * what the build the specs run against uses.
+ */
+const offline = () => !get(onlineStore);
 
 /**
  * What a failed read shows: the read key ran out, is still sealed, or this
@@ -111,6 +129,12 @@ export const budgetInfo = budgetService.info;
  */
 export async function prepareBudgetAccount(options) {
 	if (!budgetService.prepareAccount) return;
+	if (offline()) {
+		// Asked again when the network is back (`onlineStore` below).
+		accountWaitsFor = options ?? {};
+		return;
+	}
+	accountWaitsFor = null;
 	try {
 		await budgetService.prepareAccount(options);
 		void refreshReadKey();
@@ -119,6 +143,13 @@ export async function prepareBudgetAccount(options) {
 		console.warn('The budget account could not be prepared:', error);
 	}
 }
+
+/**
+ * The account preparation that was asked for without a network, if any.
+ *
+ * @type {{ intent?: 'start' | 'search' | 'create' } | null}
+ */
+let accountWaitsFor = null;
 
 // ---------------------------------------------------------------------------
 // Amounts
@@ -166,6 +197,10 @@ export function readAmount(creatorDid, todoRef) {
 	if (known && known.state !== 'decrypting') return Promise.resolve(known);
 	const running = decryptsInFlight.get(key);
 	if (running) return running;
+	if (offline()) {
+		setAmount(key, OFFLINE);
+		return Promise.resolve(OFFLINE);
+	}
 
 	setAmount(key, DECRYPTING);
 	const request = (async () => {
@@ -271,6 +306,11 @@ let balanceRequests = 0;
 
 export async function refreshBalance() {
 	const request = ++balanceRequests;
+	if (offline()) {
+		// A balance read earlier in this session stays; it is the last one known.
+		balanceStore.update((current) => (current.state === 'ready' ? current : OFFLINE));
+		return;
+	}
 	// Keep showing the last balance while a newer one is decrypted.
 	balanceStore.update((current) => (current.state === 'ready' ? current : DECRYPTING));
 	/** @type {AmountState} */
@@ -282,6 +322,21 @@ export async function refreshBalance() {
 	}
 	if (request === balanceRequests) balanceStore.set(next);
 }
+
+// Back on the network: what was not asked while offline is asked now.
+let wasOffline = offline();
+onlineStore.subscribe((online) => {
+	const back = online && wasOffline;
+	wasOffline = !online;
+	if (!back) return;
+	amounts.update((all) =>
+		Object.fromEntries(Object.entries(all).filter(([, entry]) => entry.state !== 'offline'))
+	);
+	const account = accountWaitsFor;
+	if (account) void prepareBudgetAccount(account);
+	else if (get(balanceStore).state === 'offline') void refreshBalance();
+	void refreshReadKey();
+});
 
 /** How many amounts are being decrypted right now, the balance included. */
 export const decryptingCount = derived(
@@ -366,6 +421,9 @@ async function lockBudget(todoKey, locking, input) {
  * @returns {Promise<{ ok: boolean, error?: string }>}
  */
 export async function addTodoWithBudget({ text, delegateDid, expiresAt, amount }) {
+	// Before anything is written: a todo "being locked" that cannot be locked
+	// would sit in the list until somebody cleaned it up.
+	if (offline()) return { ok: false, error: translate('budget.offline') };
 	const todoKey = createTodoKey();
 	/** @type {Budget} */
 	let locking;
@@ -403,6 +461,7 @@ export async function addTodoWithBudget({ text, delegateDid, expiresAt, amount }
  * @returns {Promise<{ ok: boolean }>}
  */
 export async function releaseTodoBudget(todoKey) {
+	if (offline()) return { ok: false };
 	const todo = findTodo(get(todosStore), todoKey);
 	const budget = todo?.budget;
 	if (!releasable(todo, get(ownIdentityIdStore)) || !isWellFormedBudget(budget)) {
@@ -429,7 +488,7 @@ export async function releaseTodoBudget(todoKey) {
 /** "Confirm again": repeat the lock or release the current notice is about. */
 export async function retryBudgetNotice() {
 	const notice = get(budgetNoticeStore);
-	if (!notice) return;
+	if (!notice || offline()) return;
 	if (notice.action === 'release') {
 		await releaseTodoBudget(notice.todoKey);
 		return;

@@ -189,6 +189,7 @@
 			"sepolia": "Sepolia testnet"
 		},
 		"demoNotice": "Demo without a chain: amounts stay unencrypted in this browser's memory, and nothing is sent.",
+		"offline": "Budgets need a network: without one, nothing can be locked or released and no amount can be read.",
 		"form": {
 			"label": "Budget",
 			"confidential": "(confidential)",
