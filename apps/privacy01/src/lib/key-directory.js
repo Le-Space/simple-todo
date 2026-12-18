@@ -22,13 +22,23 @@
 // resolves one identity per candidate entry. For a directory holding one entry
 // per reader that is the right trade: the index cannot answer "who wrote
 // this", and that is the only question that makes the answer trustworthy.
+//
+// **Two kinds of entry since provider #113.** Under the bare DID sits the
+// X25519 key the first version published; nothing writes or reads it any
+// more, so no copy is sealed to it again (user decision, 18.12.2026). The
+// X-Wing key (./device-keys.js) sits under `x-wing|<DID>`. A client still on
+// the first version looks only under the bare DID, so it never takes an X-Wing
+// key for an X25519 one.
 
 import { createLogStorages } from '@simple-todo/todo/storage-mode.js';
 import { IPFSAccessController } from '@orbitdb/core';
 
-import { ownDeviceKeys } from './device-keys.js';
+import { ownDeviceKeys, publicKeyFromText } from './device-keys.js';
 
 export const KEY_DIRECTORY_NAME = 'privacy01-key-directory';
+
+/** Where a DID's X-Wing key is filed. @param {string} did */
+export const hybridEntryKey = (did) => `x-wing|${did}`;
 
 /**
  * Open the shared directory.
@@ -64,17 +74,18 @@ export async function publishOwnKey(orbitdb, directory) {
 
 	if ((await lookupKey(orbitdb, directory, did)) === publicKey) return publicKey;
 
-	await directory.put(did, publicKey);
+	await directory.put(hybridEntryKey(did), publicKey);
 	return publicKey;
 }
 
 /**
- * The key somebody published for themselves, or null.
+ * The X-Wing key somebody published for themselves, or null.
  *
  * Null rather than a throw when there is none: a DID that has never opened
- * this chapter has no key, and the caller has something useful to say about
- * that ("granted, but they have not published a key yet") which an exception
- * would turn into a failure.
+ * this chapter — or not since the switch to X-Wing — has no key, and the
+ * caller has something useful to say about that ("granted, but they have not
+ * published a key yet") which an exception would turn into a failure. An
+ * entry that is not an X-Wing key counts as none.
  *
  * @param {any} orbitdb
  * @param {any} directory
@@ -86,9 +97,10 @@ export async function lookupKey(orbitdb, directory, did) {
 
 	// Newest first: a reader who republished after losing their pair has two
 	// entries, and the later one is the one to seal to.
+	const entryKey = hybridEntryKey(did);
 	for (const entry of [...entries].reverse()) {
 		const payload = entry?.payload;
-		if (payload?.key !== did) continue;
+		if (payload?.key !== entryKey) continue;
 
 		const identity = await orbitdb.identities?.getIdentity?.(entry.identity);
 		if (identity?.id !== did) {
@@ -98,7 +110,7 @@ export async function lookupKey(orbitdb, directory, did) {
 			continue;
 		}
 
-		return payload.value ?? null;
+		return publicKeyFromText(payload.value) ? payload.value : null;
 	}
 
 	return null;

@@ -8,11 +8,15 @@ import { isSealedDatabase, keyringFor, openEncrypted } from './encrypted-open.js
 import { ownDeviceKeys } from './device-keys.js';
 import { openKeyDirectory, publishOwnKey } from './key-directory.js';
 import {
+	adminCopies,
 	adminsOf,
+	classicAtOrAbove,
 	keysForRecipient,
+	missingCopies,
 	openSharedKeys,
 	rotateKey,
-	shareKeyWith
+	shareKeyWith,
+	withLaterClassic
 } from './shared-keys.js';
 import { rememberKeys, storedKeys } from './database-keys.js';
 
@@ -213,6 +217,10 @@ export function openKeySharing(orbitdb) {
 			void refreshActiveKeys();
 		});
 		sharedKeys.events.on('join', () => void refreshActiveKeys());
+		// A reader who publishes an X-Wing key is one an admin can hand the
+		// keys he is missing to (`giveMissingKeys`), without waiting for a reload.
+		keyDirectory.events.on('update', () => void refreshActiveKeys());
+		keyDirectory.events.on('join', () => void refreshActiveKeys());
 
 		await publishOwnKey(orbitdb, keyDirectory);
 	})();
@@ -233,8 +241,8 @@ async function keySharingOpened() {
 }
 
 /**
- * This identity's encryption key pair: from the passkey's PRF output, or kept
- * in this browser without one (./device-keys.js).
+ * This identity's encryption keys: from the passkey's PRF output, or kept in
+ * this browser without one (./device-keys.js).
  *
  * @param {any} orbitdb
  */
@@ -250,17 +258,20 @@ function ownKeys(orbitdb) {
  *
  * @param {string} address
  * @param {any} database the list, open
- * @returns {Promise<{ keys: import('./keyring.js').EpochKey[], onlyUnderEarlier: Set<string> }>}
+ * @returns {Promise<{ keys: import('./keyring.js').EpochKey[], onlyUnderEarlier: Set<string>, underHybrid: Set<string> }>}
  */
 async function findSharedKeys(address, database) {
 	const orbitdb = get(orbitdbStore);
-	if (!orbitdb || !(await keySharingOpened())) return { keys: [], onlyUnderEarlier: new Set() };
+	if (!orbitdb || !(await keySharingOpened())) {
+		return { keys: [], onlyUnderEarlier: new Set(), underHybrid: new Set() };
+	}
 
-	const { privateKey, earlier } = await ownKeys(orbitdb);
+	const { privateKey, classic, earlier } = await ownKeys(orbitdb);
 	return keysForRecipient(sharedKeys, {
 		listAddress: address,
 		did: orbitdb.identity.id,
 		privateKey,
+		classicPrivateKeys: classic ? [classic.privateKey] : [],
 		earlierPrivateKeys: earlier.map((pair) => pair.privateKey),
 		admins: await adminsOf(database?.access),
 		identities: orbitdb.identities
@@ -279,13 +290,9 @@ let refreshAgain = false;
  * entries that were sealed under a key this reader did not have yet. A list
  * that was opened in the clear because no key was here has to be reopened.
  *
- * And the other direction, for an admin: a key of this list that has no copy
- * for this identity's current pair in the store yet gets one. That is what lets
- * the owner's second device read lists made before #120, and lists whose first
- * copy could not be written because the store was not open yet. It is also how
- * the owner moves her own copies to the pair derived from the PRF output: a
- * key that only a copy for her earlier pair opened counts as missing, and is
- * sealed to the current one the first time she opens the list.
+ * And the other direction, for an admin (`asAdmin`): the list moves to the
+ * hybrid once, her own missing copies are written, and so are the copies other
+ * readers are missing.
  *
  * @returns {Promise<void>}
  */
@@ -316,7 +323,7 @@ async function refreshActiveKeysOnce() {
 	if (!orbitdb || !database || !address.startsWith('/orbitdb/') || !sharedKeys) return;
 
 	const keyring = keyringFor(address);
-	const { keys: found, onlyUnderEarlier } = await findSharedKeys(address, database);
+	const { keys: found, onlyUnderEarlier, underHybrid } = await findSharedKeys(address, database);
 	if (get(todoDBStore) !== database) return;
 
 	if (keyring.addAll(found) > 0) {
@@ -330,29 +337,129 @@ async function refreshActiveKeysOnce() {
 		await loadTodos();
 	}
 
-	await copyMissingKeysToSelf(
-		orbitdb,
-		address,
-		database,
-		keyring,
-		found.filter((key) => !onlyUnderEarlier.has(key.keyId))
-	);
+	await asAdmin(orbitdb, address, database, keyring, {
+		present: found.filter((key) => !onlyUnderEarlier.has(key.keyId)),
+		underHybrid
+	});
 }
 
 /**
+ * What an admin's session does each time the keys of the list on screen are
+ * brought up to date, in this order:
+ *
+ * 1. **Once after the switch to X-Wing, a new epoch** (provider #113, user
+ *    decision 18.12.2026), when an admin's X25519 copy sits at or above the
+ *    current epoch (`classicAtOrAbove`). Entries written from then on are
+ *    sealed under a key that only ever went out by X-Wing; older ones stay
+ *    where they are. Every later open finds nothing to do. First, so that the
+ *    copies below are all at or under the new epoch.
+ * 2. **Her own missing copies** (`copyMissingKeysToSelf`).
+ * 3. **Every other reader's missing copies** (`giveMissingKeys`).
+ *
  * @param {any} orbitdb
  * @param {string} address
  * @param {any} database
  * @param {import('./keyring.js').Keyring} keyring
- * @param {import('./keyring.js').EpochKey[]} found what the store already has for this identity's current pair
+ * @param {{ present: import('./keyring.js').EpochKey[], underHybrid: Set<string> }} own
+ *   the keys the store already has a copy of for this identity's current keys,
+ *   and those of them an X-Wing copy opened
  */
-async function copyMissingKeysToSelf(orbitdb, address, database, keyring, found) {
+async function asAdmin(orbitdb, address, database, keyring, own) {
 	if (keyring.size === 0) return;
 	const did = orbitdb.identity.id;
-	if (!(await adminsOf(database?.access)).has(did)) return;
+	const admins = await adminsOf(database?.access);
+	if (!admins.has(did)) return;
 
-	const present = new Set(found.map((key) => key.keyId));
-	const missing = keyring.all().filter((key) => !present.has(key.keyId));
+	const databases = { directory: keyDirectory, store: sharedKeys };
+	const survey = () =>
+		adminCopies(sharedKeys, { listAddress: address, admins, identities: orbitdb.identities });
+
+	const current = keyring.current();
+	if (current && classicAtOrAbove(await survey(), current.epoch)) {
+		const { key } = await rotateKey(orbitdb, databases, {
+			listAddress: address,
+			keyring,
+			recipients: await membersOf(database),
+			own: { did, publicKey: (await ownKeys(orbitdb)).publicKey }
+		});
+		await rememberKeys(address, keyring);
+		// The rotation sealed the new key for this identity: it is not missing.
+		own = { present: [...own.present, key], underHybrid: new Set([...own.underHybrid, key.keyId]) };
+	}
+	if (get(todoDBStore) !== database) return;
+
+	await copyMissingKeysToSelf(orbitdb, address, keyring, own);
+	await giveMissingKeys(orbitdb, address, database, keyring, await survey());
+}
+
+/**
+ * Who keeps access to a list: its writers and admins, never `'*'`.
+ *
+ * @param {any} database
+ * @returns {Promise<string[]>}
+ */
+async function membersOf(database) {
+	const capabilities = (await database.access?.capabilities?.()) ?? {};
+	/** @type {Set<string>} */
+	const members = new Set([...(capabilities.write ?? []), ...(capabilities.admin ?? [])]);
+	members.delete('*');
+	return [...members];
+}
+
+/**
+ * The copies readers of the list are missing, written by an admin's session.
+ *
+ * A reader who had no X-Wing key when a key was handed out — granted before he
+ * opened this version, or a member when the list moved to the hybrid — got no
+ * copy (user decision, 18.12.2026: no X25519 copy in its place). Once he has
+ * published one, this seals him every key of the list no admin has handed him
+ * yet. Keys he holds by X25519 from before stay as they are, unless an older
+ * one is missing (`missingCopies`).
+ *
+ * @param {any} orbitdb
+ * @param {string} address
+ * @param {any} database
+ * @param {import('./keyring.js').Keyring} keyring
+ * @param {import('./shared-keys.js').AdminCopy[]} copies from `adminCopies`
+ */
+async function giveMissingKeys(orbitdb, address, database, keyring, copies) {
+	const own = orbitdb.identity.id;
+	for (const did of await membersOf(database)) {
+		if (did === own) continue;
+		const missing = missingCopies(copies, did, keyring.all());
+		if (missing.length === 0) continue;
+		await shareKeyWith(
+			orbitdb,
+			{ directory: keyDirectory, store: sharedKeys },
+			{ listAddress: address, recipientDid: did, keys: missing }
+		);
+	}
+}
+
+/**
+ * A key of this list that has no copy this identity opens with its current
+ * keys gets one. That is what lets the owner's second device read lists made
+ * before #120, and lists whose first copy could not be written because the
+ * store was not open yet. It is also how the owner moves her own copies off
+ * the pair derived from the signing key: a key that only a copy for that pair
+ * opened counts as missing. A key she holds by an X25519 copy for the first
+ * version's pair counts as present, and stays as it is — unless an older key
+ * is missing, and then it is sealed again with it (`withLaterClassic`), so the
+ * rule against X25519 copies does not lock her other devices out of it.
+ *
+ * @param {any} orbitdb
+ * @param {string} address
+ * @param {import('./keyring.js').Keyring} keyring
+ * @param {{ present: import('./keyring.js').EpochKey[], underHybrid: Set<string> }} own
+ */
+async function copyMissingKeysToSelf(orbitdb, address, keyring, own) {
+	const did = orbitdb.identity.id;
+	const present = new Set(own.present.map((key) => key.keyId));
+	const missing = withLaterClassic(
+		keyring.all().filter((key) => !present.has(key.keyId)),
+		keyring.all(),
+		own.underHybrid
+	);
 	if (missing.length === 0) return;
 
 	await shareKeyWith(
@@ -434,16 +541,12 @@ export async function rotateActiveListKey(removedDid) {
 	if (keyring.size === 0) return { rotated: false, reason: 'list-not-sealed' };
 
 	const own = { did: orbitdb.identity.id, publicKey: (await ownKeys(orbitdb)).publicKey };
-	const capabilities = (await database.access?.capabilities?.()) ?? {};
-	/** @type {Set<string>} */
-	const recipients = new Set([...(capabilities.write ?? []), ...(capabilities.admin ?? [])]);
-	recipients.delete('*');
-	recipients.delete(removedDid);
+	const recipients = (await membersOf(database)).filter((did) => did !== removedDid);
 
 	const { key, results } = await rotateKey(
 		orbitdb,
 		{ directory: keyDirectory, store: sharedKeys },
-		{ listAddress: address, keyring, recipients: [...recipients], own }
+		{ listAddress: address, keyring, recipients, own }
 	);
 	await rememberKeys(address, keyring);
 
