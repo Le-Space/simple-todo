@@ -155,7 +155,9 @@ Stated plainly, because encryption invites more confidence than it earns:
   log, so every copy sealed with X25519 stays in it: those for the pair that
   came from the signing key, which whoever holds the signing key can open, and
   all of them for a later quantum computer. Only keys of an epoch handed over by
-  X-Wing alone are out of their reach.
+  X-Wing alone are out of their reach. The entries themselves (AES-256-GCM)
+  hold either way. Chapter by chapter:
+  [docs/post-quantum.md](../../docs/post-quantum.md).
 - **Metadata is not hidden.** Who wrote, how often and when stays visible to
   anyone replicating the list, including a relay. Only the contents are sealed.
 - **Nothing survives a reload yet.** This chapter runs Helia in memory
