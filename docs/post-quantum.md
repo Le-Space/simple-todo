@@ -17,8 +17,10 @@ algorithm is known. State: 18 December 2026.
 - **`escrow01` hands keys over with X-Wing** since
   [#209](https://github.com/Le-Space/simple-todo/pull/209). X-Wing joins ML-KEM-768 and X25519, and
   breaking a copy takes breaking both.
-- **`privacy01` still wraps with X25519.** The change is in work.
-- **Copies handed over before the change stay as they are.** Nothing seals them again.
+- **`privacy01` hands keys over with X-Wing too**, since
+  [#219](https://github.com/Le-Space/simple-todo/pull/219).
+- **Copies handed over before the change stay as they are.** They stay in the logs, and a later
+  copy by X-Wing does not take them back.
 - **Connections are not post-quantum yet.** That depends on libp2p and on the relay's WebRTC
   library ([below](#what-we-wait-for)).
 - **Signatures can wait.** A signature cannot be recorded and broken later. It can be forged only
@@ -34,14 +36,14 @@ algorithm is known. State: 18 December 2026.
 
 ## Chapter by chapter
 
-| Chapter                                      | What is sealed                                                                              | How a key reaches somebody else                         | State                                                                 |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- |
-| `main`, `collab01`                           | Nothing. The lists are public.                                                              | No key exists.                                          | Only the connection is at stake.                                      |
-| `qr01`, `passkey01`, `acl01`, `delegation01` | Nothing. Whoever has a list's address reads it.                                             | No key exists.                                          | Only connection and signatures.                                       |
-| `invoice01`                                  | Sealed lists, AES-256-GCM, under a vault in which each passkey has a slot only it opens     | Symmetric only; no key agreement.                       | Holds.                                                                |
-| `archived01`                                 | Sealed lists and every archived increment, AES-256-GCM, under keys derived from the passkey | No hand-over: the same passkey derives the same key.    | Holds.                                                                |
-| `privacy01`                                  | Private lists, AES-256-GCM, one key per epoch                                               | The list key is wrapped to the reader's **X25519** key. | **Open.** Moves to X-Wing next.                                       |
-| `escrow01`                                   | Sealed lists, AES-256-GCM, one key per list, todo and epoch                                 | HPKE with **X-Wing** (ML-KEM-768 + X25519)              | **Done** in [#209](https://github.com/Le-Space/simple-todo/pull/209). |
+| Chapter                                      | What is sealed                                                                              | How a key reaches somebody else                      | State                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------- |
+| `main`, `collab01`                           | Nothing. The lists are public.                                                              | No key exists.                                       | Only the connection is at stake.                                      |
+| `qr01`, `passkey01`, `acl01`, `delegation01` | Nothing. Whoever has a list's address reads it.                                             | No key exists.                                       | Only connection and signatures.                                       |
+| `invoice01`                                  | Sealed lists, AES-256-GCM, under a vault in which each passkey has a slot only it opens     | Symmetric only; no key agreement.                    | Holds.                                                                |
+| `archived01`                                 | Sealed lists and every archived increment, AES-256-GCM, under keys derived from the passkey | No hand-over: the same passkey derives the same key. | Holds.                                                                |
+| `privacy01`                                  | Private lists, AES-256-GCM, one key per epoch                                               | HPKE with **X-Wing** (ML-KEM-768 + X25519)           | **Done** in [#219](https://github.com/Le-Space/simple-todo/pull/219). |
+| `escrow01`                                   | Sealed lists, AES-256-GCM, one key per list, todo and epoch                                 | HPKE with **X-Wing** (ML-KEM-768 + X25519)           | **Done** in [#209](https://github.com/Le-Space/simple-todo/pull/209). |
 
 `escrow01` also locks budgets with Zama's FHE. Those ciphertexts are lattice-based, and a decrypted
 amount reaches the browser under an ML-KEM-512 key. The chain side (accounts, signatures, Sepolia)
@@ -65,6 +67,16 @@ every device. The plan and its decisions:
 - A reader who holds an X-Wing copy refuses an X25519 copy of the same epoch or a later one, so a
   stale or hostile client cannot hand the key back the weaker way.
 
+**`privacy01` uses it the same way**
+([README, "How a second person gets in"](../apps/privacy01/README.md#how-a-second-person-gets-in)),
+with two differences:
+
+- Any admin of a list hands out copies, so the first admin who opens the list after the change
+  starts the new epoch, not only the owner.
+- It also hands old epochs over by X-Wing, to a reader who was missing one. Whoever does that
+  re-seals every later key the reader holds only by X25519 along with it, so the rule against
+  X25519 copies costs nobody a key.
+
 **Its limits, said plainly:**
 
 - X-Wing is an [IETF draft](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/), not a
@@ -76,8 +88,7 @@ every device. The plan and its decisions:
 
 ## Still open in this repository
 
-- **`privacy01`**: the same change as in `escrow01`, in one pull request.
-- **Copies from before the change**, in `escrow01` and later in `privacy01`: they stay wrapped with
+- **Copies from before the change**, in `escrow01` and `privacy01`: they stay wrapped with
   X25519 on every relay and peer that holds them. A new epoch protects what is written after it. For
   a secret that must outlast a quantum computer, a list whose key was handed over before the change
   is the wrong place.
@@ -100,7 +111,8 @@ DTLS on 9 December.
 
 ## What you can do
 
-- **In `escrow01`, open your lists once as their owner** after the update. That starts the new
-  epoch.
-- **Do not put a long-lived secret into `privacy01` yet**, and never into a list that is not sealed.
+- **Open your lists once after the update**: in `escrow01` as their owner, in `privacy01` as one
+  of their admins. That starts the new epoch.
+- **Do not put a long-lived secret into a list whose key was handed over before the change**, and
+  never into a list that is not sealed.
 - **Read what each chapter protects at all**: [threat-model.md](threat-model.md).
