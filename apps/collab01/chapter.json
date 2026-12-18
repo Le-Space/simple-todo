@@ -20,6 +20,7 @@
 			"e2e/manual-multiaddr-connection.spec.js",
 			"e2e/consent-screen.spec.js",
 			"e2e/storage-choice.spec.js",
+			"e2e/offline.spec.js",
 			"e2e/footer.spec.js",
 			"e2e/page-qr.spec.js",
 			"e2e/phone-layout.spec.js"
