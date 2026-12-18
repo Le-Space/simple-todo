@@ -2,12 +2,12 @@
  * A passkey without PRF: nothing to derive a key from.
  *
  * The signing key is then made fresh per session, as before. The encryption
- * pair — the one others seal list keys to — is a random one that exists only in
- * this browser: a WebCrypto key that cannot be exported, kept as it is in
- * IndexedDB. No script can read it out, but any script on the page can use it,
- * so the reader is told that a browser without extensions, or a profile of its
- * own, is the better place for it (the decision taken for escrow01, and for
- * this chapter).
+ * key — the X-Wing key others seal list keys to — comes from random bytes that
+ * exist only in this browser, kept in IndexedDB sealed under a WebCrypto key
+ * that cannot be exported (provider #113, as in escrow01). Any script on the
+ * page can read the seed while the key is in use, so the reader is told that a
+ * browser without extensions, or a profile of its own, is the better place for
+ * it.
  *
  * The shared helper's authenticator always has PRF; this one is set up here,
  * the same way with `hasPrf: false`.
@@ -38,8 +38,9 @@ async function addAuthenticatorWithoutPrf(page) {
 }
 
 /**
- * What IndexedDB holds for this identity: the public half, and whether the
- * private half is a key that cannot be exported. Null when nothing is kept.
+ * What IndexedDB holds for this identity: whether the seed is sealed under a
+ * key that cannot be exported, and the sealed seed itself (as base64, to see
+ * that a reload keeps it). Null when nothing is kept.
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} did
@@ -63,9 +64,11 @@ const keptPair = (page, did) =>
 			});
 			if (!value) return null;
 			return {
-				publicKey: value.publicKey,
-				isKey: value.privateKey instanceof CryptoKey,
-				extractable: value.privateKey?.extractable
+				format: value.format,
+				sealIsKey: value.seal instanceof CryptoKey,
+				sealExtractable: value.seal?.extractable,
+				sealed: btoa(String.fromCharCode(...(value.sealed?.ct ?? []))),
+				clear: 'privateKey' in value || 'seed' in value
 			};
 		} finally {
 			db.close();
@@ -99,25 +102,32 @@ test('a passkey without PRF keeps its encryption key in this browser, and says s
 		{ timeout: 30000 }
 	);
 
-	// The pair this browser keeps: a key nobody can export, and not a word of
-	// it in local storage. That it is here at all is what "without PRF" costs,
-	// and why the warning is there.
+	// The seed this browser keeps: sealed under a key nobody can export, and
+	// not a word of it in local storage. That it is here at all is what
+	// "without PRF" costs, and why the warning is there.
 	const kept = await keptPair(page, did);
-	expect(kept).toEqual({ publicKey: expect.any(String), isKey: true, extractable: false });
+	expect(kept).toEqual({
+		format: 2,
+		sealIsKey: true,
+		sealExtractable: false,
+		sealed: expect.any(String),
+		clear: false
+	});
+	expect(atob(kept?.sealed ?? '').length).toBe(32 + 16);
 	expect(
 		await page.evaluate(() =>
 			Object.keys(localStorage).filter((key) => key.startsWith('privacy01.deviceKey.'))
 		)
 	).toEqual([]);
 
-	// Kept means kept: the next visit finds the same pair, so copies sealed to
-	// it still open.
+	// Kept means kept: the next visit finds the same seed, so copies sealed to
+	// its key still open.
 	await page.reload();
 	await waitForConsent(page);
 	await passConsent(page, { persistent: true, identity: 'existing' });
 	await expect(todoInput(page)).toBeEnabled({ timeout: 90000 });
 	expect(await page.getByTestId('own-did-value').getAttribute('data-did')).toBe(did);
-	expect((await keptPair(page, did))?.publicKey).toBe(kept?.publicKey);
+	expect((await keptPair(page, did))?.sealed).toBe(kept?.sealed);
 
 	// And the identity still writes.
 	const text = `without-prf-${Date.now().toString(36)}`;

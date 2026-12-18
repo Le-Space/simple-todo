@@ -10,17 +10,26 @@
 // not here — an owner grants a DID, and the device behind it may be offline
 // for a week.
 //
-// So each copy is sealed to one recipient's published key (./device-keys.js).
-// X25519 key agreement with an ephemeral pair on the sending side, HKDF over
-// the shared secret, AES-GCM over the database key. The ephemeral public half
-// travels with the ciphertext; the recipient needs nothing but its own private
-// key. (ECDH P-256 until #120, which derives the recipient's pair from the
-// passkey — see ./device-keys.js for why that wants X25519.)
+// So each copy is sealed to one recipient's published key (./device-keys.js),
+// and the recipient needs nothing but its own private key to open it.
 //
-// Ephemeral rather than a long-term pair on both sides, and that is the reason
-// for the extra key: with a static sender the same two devices would derive
-// the same secret for every wrap, and one nonce mistake would then repeat
-// across all of them. A fresh sender key per wrap keeps each independent.
+// **Hybrid since provider 0.16.0** (Le-Space/orbitdb-identity-provider-webauthn-did#113).
+// A copy is HPKE (RFC 9180) with X-Wing as its KEM — ML-KEM-768 and X25519,
+// so breaking it takes breaking both — from the provider's `./vault/handover`.
+// A copy sealed with X25519 alone, as this chapter did until then, can be
+// opened later by a quantum computer from a copy somebody kept today; a copy
+// sealed this way cannot. HPKE's `info` names what is sealed (`WRAP_LABEL`),
+// and the copy's place in the store is the associated data, so a copy moved to
+// another list, reader or epoch does not open. HPKE makes a fresh ephemeral
+// key per copy, as the first version did by hand.
+//
+// **Copies sealed before (`classic`) still open, and nothing seals one any
+// more** (user decision, 18.12.2026). The first version: X25519 with an
+// ephemeral key on the sending side, HKDF over the shared secret under
+// `privacy01/database-key-wrap/2`, AES-GCM over the database key, the
+// ephemeral public half beside the ciphertext. The append-only store keeps
+// those copies, so `openClassic` stays — to open them with the X25519 keys a
+// reader still derives (./device-keys.js).
 //
 // What this cannot do is take a key back. A key handed over stays handed over —
 // removing a reader therefore means a new database key, wrapped again for the
@@ -29,11 +38,38 @@
 // shared secret is, and the chapter text has to say so rather than a button
 // implying otherwise.
 
+import {
+	HANDOVER_KEM,
+	HANDOVER_VERSION,
+	openSealed,
+	sealFor
+} from '@le-space/orbitdb-identity-provider-webauthn-did/vault/handover';
+
+/**
+ * What an X-Wing copy is for. Part of the data format: changing it makes
+ * every copy unreadable. Chapter-specific on purpose, so a copy from another
+ * chapter never opens here.
+ */
+const WRAP_LABEL = 'simple-todo/privacy01/key-wrap/v2';
+
+/** The first version's HKDF info. Opening only. */
+const CLASSIC_WRAP_INFO = 'privacy01/database-key-wrap/2';
+
 const NONCE_BYTES = 12;
+const KEY_BYTES = 32;
 const ALGORITHM = { name: 'X25519' };
 
 /**
- * @typedef {object} WrappedKey
+ * A copy sealed by `wrapKey`, as `./vault/handover` writes it. Nothing in it
+ * is secret.
+ *
+ * @typedef {{ v: 2, kem: 'x-wing', enc: string, ct: string }} HybridCopy
+ */
+
+/**
+ * A copy the first version sealed with X25519.
+ *
+ * @typedef {object} ClassicCopy
  * @property {string} wrapped base64: nonce ‖ ciphertext
  * @property {string} ephemeral base64 JWK of the one-off public key it was sealed with
  */
@@ -41,46 +77,54 @@ const ALGORITHM = { name: 'X25519' };
 /**
  * Seal a database key for one recipient.
  *
- * @param {Uint8Array} databaseKey
- * @param {CryptoKey} recipientPublicKey as published by ./device-keys.js
- * @returns {Promise<WrappedKey>}
+ * @param {Uint8Array} databaseKey 32 bytes
+ * @param {Uint8Array} recipientPublicKey the recipient's X-Wing key, 1216 bytes
+ * @param {{ slot: string }} where the place in the store this copy goes to
+ * @returns {Promise<HybridCopy>}
  */
-export async function wrapKey(databaseKey, recipientPublicKey) {
-	const sender = /** @type {CryptoKeyPair} */ (
-		await crypto.subtle.generateKey(ALGORITHM, true, ['deriveBits'])
+export async function wrapKey(databaseKey, recipientPublicKey, { slot }) {
+	if (!(databaseKey instanceof Uint8Array) || databaseKey.length !== KEY_BYTES) {
+		throw new TypeError(`Only a ${KEY_BYTES}-byte key is wrapped.`);
+	}
+	assertSlot(slot);
+	return /** @type {Promise<HybridCopy>} */ (
+		sealFor(databaseKey, recipientPublicKey, { label: WRAP_LABEL, slot })
 	);
-	const key = await sharedKey(sender.privateKey, recipientPublicKey, ['encrypt']);
-
-	const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES));
-	const sealed = new Uint8Array(
-		await crypto.subtle.encrypt(
-			{ name: 'AES-GCM', iv: /** @type {BufferSource} */ (nonce) },
-			key,
-			/** @type {BufferSource} */ (databaseKey)
-		)
-	);
-
-	const out = new Uint8Array(nonce.length + sealed.length);
-	out.set(nonce, 0);
-	out.set(sealed, nonce.length);
-
-	const { kty, crv, x } = await crypto.subtle.exportKey('jwk', sender.publicKey);
-	return { wrapped: toBase64(out), ephemeral: toBase64Json({ kty, crv, x }) };
 }
 
 /**
- * Open a key that was sealed for this identity.
+ * Open an X-Wing copy that was sealed for this identity.
  *
- * Throws when it was sealed for somebody else or altered on the way — both are
- * the same answer from AES-GCM, and both must stay a throw. A caller handed
- * nothing back instead would open a database with a key of its own making and
- * write entries nobody else can read.
+ * Throws when it was sealed for somebody else, for another place, or altered —
+ * all the same answer from the cipher, and all must stay a throw. A caller
+ * handed nothing back instead would open a database with a key of its own
+ * making and write entries nobody else can read.
  *
- * @param {WrappedKey} copy
- * @param {CryptoKey} ownPrivateKey
+ * @param {HybridCopy} copy
+ * @param {CryptoKey} ownPrivateKey this identity's X-Wing key (./device-keys.js)
+ * @param {{ slot: string }} where the place in the store the copy was read from
  * @returns {Promise<Uint8Array>}
  */
-export async function unwrapKey({ wrapped, ephemeral }, ownPrivateKey) {
+export async function unwrapKey(copy, ownPrivateKey, { slot }) {
+	if (!isHybridCopy(copy)) throw new TypeError('Not a wrapped key.');
+	assertSlot(slot);
+	const key = await openSealed(
+		{ v: copy.v, kem: copy.kem, enc: copy.enc, ct: copy.ct },
+		ownPrivateKey,
+		{ label: WRAP_LABEL, slot }
+	);
+	if (key.length !== KEY_BYTES) throw new TypeError('A wrapped key opened to the wrong size.');
+	return key;
+}
+
+/**
+ * Open a copy the first version sealed with X25519. Throws like `unwrapKey`.
+ *
+ * @param {ClassicCopy} copy
+ * @param {CryptoKey} ownPrivateKey an X25519 key this identity derives or kept
+ * @returns {Promise<Uint8Array>}
+ */
+export async function openClassic({ wrapped, ephemeral }, ownPrivateKey) {
 	const sender = await crypto.subtle.importKey(
 		'jwk',
 		fromBase64Json(ephemeral),
@@ -88,7 +132,7 @@ export async function unwrapKey({ wrapped, ephemeral }, ownPrivateKey) {
 		true,
 		[]
 	);
-	const key = await sharedKey(ownPrivateKey, sender, ['decrypt']);
+	const key = await classicKey(ownPrivateKey, sender);
 	const bytes = fromBase64(wrapped);
 
 	if (bytes.length <= NONCE_BYTES) throw new Error('Not a wrapped key.');
@@ -103,16 +147,56 @@ export async function unwrapKey({ wrapped, ephemeral }, ownPrivateKey) {
 }
 
 /**
- * The AES key both sides reach from one X25519 agreement.
+ * Which version sealed a copy: 2 for X-Wing, 1 for the first version's X25519,
+ * null for anything that is neither. By shape only; whether it opens, only
+ * opening tells.
  *
- * Through HKDF rather than using the shared secret directly: an agreement result
- * is not uniformly distributed and is not a key, whatever its length suggests.
+ * @param {unknown} value
+ * @returns {1 | 2 | null}
+ */
+export function sealedVersion(value) {
+	if (isHybridCopy(value)) return 2;
+	if (isClassicCopy(value)) return 1;
+	return null;
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is HybridCopy}
+ */
+function isHybridCopy(value) {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+	const candidate = /** @type {Record<string, unknown>} */ (value);
+	return (
+		candidate.v === HANDOVER_VERSION &&
+		candidate.kem === HANDOVER_KEM &&
+		typeof candidate.enc === 'string' &&
+		typeof candidate.ct === 'string'
+	);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is ClassicCopy}
+ */
+function isClassicCopy(value) {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+	const candidate = /** @type {Record<string, unknown>} */ (value);
+	return (
+		candidate.v === undefined &&
+		typeof candidate.wrapped === 'string' &&
+		typeof candidate.ephemeral === 'string'
+	);
+}
+
+/**
+ * The AES key both sides reach from one X25519 agreement, as the first version
+ * derived it.
  *
  * @param {CryptoKey} privateKey
  * @param {CryptoKey} publicKey
- * @param {KeyUsage[]} usages
  */
-async function sharedKey(privateKey, publicKey, usages) {
+async function classicKey(privateKey, publicKey) {
 	const secret = await crypto.subtle.deriveBits(
 		{ name: 'X25519', public: publicKey },
 		privateKey,
@@ -125,33 +209,25 @@ async function sharedKey(privateKey, publicKey, usages) {
 			name: 'HKDF',
 			hash: 'SHA-256',
 			salt: new Uint8Array(0),
-			// Names what this key is for, so a secret derived here can never be
-			// mistaken for one derived for another purpose later. Chapter-specific
-			// on purpose: a wrap from yogasuci must not open here and vice versa.
-			// Version 2 since the curve changed (#120); a version-1 copy cannot
-			// open under it, and should not.
-			info: new TextEncoder().encode('privacy01/database-key-wrap/2')
+			info: new TextEncoder().encode(CLASSIC_WRAP_INFO)
 		},
 		material,
 		{ name: 'AES-GCM', length: 256 },
 		false,
-		usages
+		['decrypt']
 	);
 }
 
-/** @param {Uint8Array} bytes */
-function toBase64(bytes) {
-	return btoa(String.fromCharCode(...bytes));
+/** @param {unknown} slot */
+function assertSlot(slot) {
+	if (typeof slot !== 'string' || slot.length === 0) {
+		throw new TypeError('A wrapped key needs the place it is stored under.');
+	}
 }
 
 /** @param {string} value */
 function fromBase64(value) {
 	return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
-}
-
-/** @param {any} value */
-function toBase64Json(value) {
-	return btoa(JSON.stringify(value));
 }
 
 /** @param {string} value */

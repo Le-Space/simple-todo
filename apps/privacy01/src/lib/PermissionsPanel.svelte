@@ -68,7 +68,7 @@
 	/** @type {Record<string, string>} */
 	const GRANT_NOTICE = {
 		'no-published-key':
-			'Granted, but this DID has published no encryption key yet, so it cannot read the list. A device publishes one the first time it opens this chapter, and it has to reach you before you can seal a copy for it — grant again in a moment.',
+			'Granted, but this DID has published no encryption key yet, so it cannot read the list. A device publishes one when it opens this version of the chapter. Once that key reaches you, this browser seals a copy for it while you have the list open, or the next time you open it; granting again does the same at once.',
 		'list-not-sealed':
 			'Granted. This list is not encrypted, so there is no key to hand over — anyone with its address can already read it.',
 		'not-ready':
@@ -101,8 +101,9 @@
 				// `no-published-key` is also a race rather than a permanent state.
 				// The directory is a database that has to replicate between the two
 				// browsers, so granting somebody who has just opened the app can
-				// arrive before their key does. Saying "grant again" is the honest
-				// instruction, because that is what fixes it.
+				// arrive before their key does. An admin's session hands the copy
+				// over by itself once the key arrives (`giveMissingKeys`), and
+				// granting again does it at once.
 				errorMessage = GRANT_NOTICE[shared.reason ?? 'unknown'] ?? GRANT_NOTICE.unknown;
 			}
 
@@ -134,7 +135,7 @@
 			const rotated = await rotateActiveListKey(did);
 			if (rotated.rotated) {
 				const someWithoutKey = rotated.withoutKey?.length
-					? ` ${rotated.withoutKey.length === 1 ? 'One DID that keeps access has' : `${rotated.withoutKey.length} DIDs that keep access have`} published no encryption key yet and cannot read new entries until you add them again.`
+					? ` ${rotated.withoutKey.length === 1 ? 'One DID that keeps access has' : `${rotated.withoutKey.length} DIDs that keep access have`} published no encryption key yet. They get the new key once their key reaches you and you open this list.`
 					: '';
 				noticeMessage = `Removed ${short(did)}. What is written from now on is sealed under a new key, which it does not get. It keeps what it already had: the earlier keys, and every entry written before now.${someWithoutKey}`;
 			} else if (rotated.reason !== 'list-not-sealed') {

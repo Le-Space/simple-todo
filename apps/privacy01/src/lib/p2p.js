@@ -416,7 +416,7 @@ async function createOrbitDBInstance(heliaNode) {
 
 	if (!activePasskeyCredential) {
 		ownDidStore.set(null);
-		// No passkey, no PRF: the encryption pair is the one kept in this browser
+		// No passkey, no PRF: the encryption key is the one kept in this browser
 		// (./device-keys.js), settled when key sharing first asks for it.
 		deviceKeySourceStore.set('browser');
 		const anonymous = keepLogsWhereTheChoiceSays(
@@ -444,7 +444,7 @@ async function createOrbitDBInstance(heliaNode) {
 	// and the key type), again every time a session starts. One passkey still
 	// yields one identity document on every device, and a closed tab leaves no
 	// key behind. Without PRF the keystore generates a key for this session
-	// only, and the encryption pair is one kept in this browser — see
+	// only, and the encryption key is one kept in this browser — see
 	// `warnIfIdentityCannotTravel` in +page.svelte.
 	//
 	// No `encryptKeystore`: it encrypted a separate key pair that signed
@@ -457,12 +457,12 @@ async function createOrbitDBInstance(heliaNode) {
 	// A passkey restored on this device brought its signing key along, and it
 	// goes into the keystore before the provider looks; the provider leaves a
 	// key it finds alone. It no longer spares a touch: the restore hands back
-	// the signing key but not the PRF output, and the encryption pair below
+	// the signing key but not the PRF output, and the encryption key below
 	// needs the output itself.
 	await seedRestoredSigningKey(identities.keystore, activePasskeyCredential);
 	// The PRF output, read once for the two keys that come from it: the
 	// provider derives the signing key from it rather than asking again, and
-	// ./device-keys.js the encryption pair, under a label of its own. Neither
+	// ./device-keys.js the encryption key, under a label of its own. Neither
 	// key is derived from the other. Without PRF the provider is told not to ask
 	// either — the one touch has already said there is none.
 	const prfOutput = await readSessionPrfOutput(activePasskeyCredential);

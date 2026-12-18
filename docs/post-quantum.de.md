@@ -18,9 +18,10 @@ Quantenalgorithmus bekannt ist. Stand: 18. Dezember 2026.
 - **`escrow01` übergibt Schlüssel mit X-Wing**, seit
   [#209](https://github.com/Le-Space/simple-todo/pull/209). X-Wing verbindet ML-KEM-768 und X25519.
   Wer eine Kopie brechen will, muss beide brechen.
-- **`privacy01` verpackt noch mit X25519.** Die Umstellung ist in Arbeit.
-- **Kopien, die vor der Umstellung übergeben wurden, bleiben, wie sie sind.** Nichts versiegelt sie
-  neu.
+- **`privacy01` übergibt Schlüssel ebenfalls mit X-Wing**, seit
+  [#219](https://github.com/Le-Space/simple-todo/pull/219).
+- **Kopien, die vor der Umstellung übergeben wurden, bleiben, wie sie sind.** Sie bleiben in den
+  Logs, und eine spätere Kopie per X-Wing holt sie nicht zurück.
 - **Die Verbindungen sind noch nicht umgestellt.** Das hängt an libp2p und an der
   WebRTC-Bibliothek des Relays ([unten](#worauf-wir-warten)).
 - **Signaturen können warten.** Eine Signatur lässt sich nicht aufzeichnen und später brechen.
@@ -36,14 +37,14 @@ Quantenalgorithmus bekannt ist. Stand: 18. Dezember 2026.
 
 ## Kapitel für Kapitel
 
-| Kapitel                                      | Was versiegelt ist                                                                                        | Wie ein Schlüssel zu jemand anderem kommt                                 | Stand                                                                     |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `main`, `collab01`                           | Nichts. Die Listen sind öffentlich.                                                                       | Es gibt keinen Schlüssel.                                                 | Es geht nur um die Verbindung.                                            |
-| `qr01`, `passkey01`, `acl01`, `delegation01` | Nichts. Wer die Adresse einer Liste hat, liest sie.                                                       | Es gibt keinen Schlüssel.                                                 | Nur Verbindung und Signaturen.                                            |
-| `invoice01`                                  | Versiegelte Listen, AES-256-GCM, unter einem Tresor, in dem jeder Passkey ein Fach hat, das nur er öffnet | Nur symmetrisch, keine Schlüsselvereinbarung.                             | Hält.                                                                     |
-| `archived01`                                 | Versiegelte Listen und jedes archivierte Inkrement, AES-256-GCM, unter Schlüsseln aus dem Passkey         | Keine Übergabe: Derselbe Passkey leitet denselben Schlüssel ab.           | Hält.                                                                     |
-| `privacy01`                                  | Private Listen, AES-256-GCM, ein Schlüssel je Epoche                                                      | Der Listenschlüssel wird an den **X25519**-Schlüssel des Lesers verpackt. | **Offen.** Wechselt als Nächstes zu X-Wing.                               |
-| `escrow01`                                   | Versiegelte Listen, AES-256-GCM, ein Schlüssel je Liste, Todo und Epoche                                  | HPKE mit **X-Wing** (ML-KEM-768 + X25519)                                 | **Erledigt** in [#209](https://github.com/Le-Space/simple-todo/pull/209). |
+| Kapitel                                      | Was versiegelt ist                                                                                        | Wie ein Schlüssel zu jemand anderem kommt                       | Stand                                                                     |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `main`, `collab01`                           | Nichts. Die Listen sind öffentlich.                                                                       | Es gibt keinen Schlüssel.                                       | Es geht nur um die Verbindung.                                            |
+| `qr01`, `passkey01`, `acl01`, `delegation01` | Nichts. Wer die Adresse einer Liste hat, liest sie.                                                       | Es gibt keinen Schlüssel.                                       | Nur Verbindung und Signaturen.                                            |
+| `invoice01`                                  | Versiegelte Listen, AES-256-GCM, unter einem Tresor, in dem jeder Passkey ein Fach hat, das nur er öffnet | Nur symmetrisch, keine Schlüsselvereinbarung.                   | Hält.                                                                     |
+| `archived01`                                 | Versiegelte Listen und jedes archivierte Inkrement, AES-256-GCM, unter Schlüsseln aus dem Passkey         | Keine Übergabe: Derselbe Passkey leitet denselben Schlüssel ab. | Hält.                                                                     |
+| `privacy01`                                  | Private Listen, AES-256-GCM, ein Schlüssel je Epoche                                                      | HPKE mit **X-Wing** (ML-KEM-768 + X25519)                       | **Erledigt** in [#219](https://github.com/Le-Space/simple-todo/pull/219). |
+| `escrow01`                                   | Versiegelte Listen, AES-256-GCM, ein Schlüssel je Liste, Todo und Epoche                                  | HPKE mit **X-Wing** (ML-KEM-768 + X25519)                       | **Erledigt** in [#209](https://github.com/Le-Space/simple-todo/pull/209). |
 
 `escrow01` sperrt außerdem Budgets mit Zamas FHE. Diese Chiffrate sind gitterbasiert, und ein
 entschlüsselter Betrag kommt unter einem ML-KEM-512-Schlüssel zum Browser. Die Chain-Seite (Konten,
@@ -68,6 +69,16 @@ jedem Gerät denselben Schlüssel. Der Plan und seine Entscheidungen:
   Epoche ab. Ein veralteter oder feindlicher Client kann den Schlüssel so nicht auf dem schwächeren
   Weg zurückgeben.
 
+**`privacy01` nutzt ihn genauso**
+([README, „How a second person gets in“](../apps/privacy01/README.md#how-a-second-person-gets-in)),
+mit zwei Unterschieden:
+
+- Jeder Admin einer Liste gibt Kopien aus. Die neue Epoche startet deshalb der erste Admin, der die
+  Liste nach der Umstellung öffnet, nicht nur die Eigentümerin.
+- Es übergibt auch alte Epochen per X-Wing, an einen Leser, dem eine fehlte. Wer das tut,
+  versiegelt dem Leser jeden späteren Schlüssel mit, den er nur per X25519 hat. So kostet die Regel
+  gegen X25519-Kopien niemanden einen Schlüssel.
+
 **Die Grenzen, offen gesagt:**
 
 - X-Wing ist ein [IETF-Entwurf](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/),
@@ -80,8 +91,7 @@ jedem Gerät denselben Schlüssel. Der Plan und seine Entscheidungen:
 
 ## Noch offen in diesem Repository
 
-- **`privacy01`**: dieselbe Umstellung wie in `escrow01`, in einem Pull Request.
-- **Kopien aus der Zeit vor der Umstellung**, in `escrow01` und später in `privacy01`: Sie bleiben
+- **Kopien aus der Zeit vor der Umstellung**, in `escrow01` und `privacy01`: Sie bleiben
   mit X25519 verpackt, auf jedem Relay und jedem Peer, der sie hält. Eine neue Epoche schützt, was
   danach geschrieben wird. Für ein Geheimnis, das einen Quantencomputer überdauern muss, ist eine
   Liste, deren Schlüssel vor der Umstellung übergeben wurde, der falsche Ort.
@@ -103,8 +113,8 @@ Nichts davon können wir selbst beheben. Die Stände bei den anderen Projekten s
 
 ## Was Sie tun können
 
-- **Öffnen Sie in `escrow01` Ihre Listen einmal als Eigentümerin oder Eigentümer**, nach dem Update.
-  Das startet die neue Epoche.
-- **Legen Sie noch kein langlebiges Geheimnis in `privacy01`**, und nie in eine Liste, die nicht
-  versiegelt ist.
+- **Öffnen Sie Ihre Listen nach dem Update einmal**: in `escrow01` als Eigentümerin oder
+  Eigentümer, in `privacy01` als einer ihrer Admins. Das startet die neue Epoche.
+- **Legen Sie kein langlebiges Geheimnis in eine Liste, deren Schlüssel vor der Umstellung
+  übergeben wurde**, und nie in eine Liste, die nicht versiegelt ist.
 - **Lesen Sie, was jedes Kapitel überhaupt schützt**: [threat-model.md](threat-model.md).

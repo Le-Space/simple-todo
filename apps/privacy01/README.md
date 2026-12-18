@@ -42,32 +42,58 @@ collaboration the earlier chapters teach rather than protect it.
 
 ### How a second person gets in
 
-Every identity has an **X25519 key pair** for this one job, and publishes the
-public half in a small, public directory. The pair is not stored anywhere: it is
-derived (HKDF) from the passkey's PRF output under a label of its own,
-`simple-todo/privacy01/list-key-agreement/v1` — so one passkey gives the same
-pair on every device. The signing key comes from the same PRF output under
+Every identity has an **X-Wing key** for this one job — ML-KEM-768 and X25519
+in one key, from the identity provider's `./vault/handover` — and publishes the
+public half in a small, public directory. The key is not stored anywhere: it is
+derived from the passkey's PRF output under a label of its own,
+`simple-todo/privacy01/list-key-agreement/v2` — so one passkey gives the same
+key on every device. The signing key comes from the same PRF output under
 another label, and neither key is derived from the other: whoever holds the
-signing key cannot open what was sealed to this pair. One PRF read serves both,
+signing key cannot open what was sealed to this key. One PRF read serves both,
 so this costs no extra touch. When you grant a DID write access, the app also
 seals a copy of each of that list's keys to that DID's published key — an
-_envelope_. The wrapped copies replicate in the open, because each one opens
-only for its recipient.
+_envelope_, HPKE (RFC 9180) with X-Wing as its KEM, bound to its place in the
+store. The wrapped copies replicate in the open, because each one opens only
+for its recipient.
+
+**Post-quantum since provider 0.16.0** (provider issue #113). A copy sealed with
+X25519 alone, as this chapter did before, can be opened by a later quantum
+computer from a copy somebody keeps today. A copy sealed by X-Wing cannot,
+unless ML-KEM-768 and X25519 both fall. What that means for lists that existed
+before:
+
+- **Old copies stay readable — to that quantum computer too.** The store of
+  copies is an append-only log; every key handed over by X25519 stays in it,
+  and so does everything sealed under those keys. Nothing is sealed again to
+  pretend otherwise.
+- **Each list moves once, by a new key epoch.** The first admin who opens a list
+  with this version starts a new epoch, handed over by X-Wing only. What is
+  written from then on is out of reach of the X25519 copies.
+- **No X25519 copy is sealed any more.** A reader who has not opened this
+  version yet has no X-Wing key, so he gets no copy; an admin who opens the list
+  hands him what he is missing once his key has arrived.
+- **No way back, as in escrow01.** Once a reader holds an X-Wing copy of an
+  epoch, an X25519 copy of that epoch or a later one is refused — it could only
+  come from a stale tab or somebody hostile. An admin who hands over an old
+  epoch by X-Wing hands every later one along that the reader holds only by
+  X25519, so the rule never costs him a key.
 
 **Without PRF** — an authenticator that has none, or no passkey at all — there
-is nothing to derive the pair from. It is then random, made as a WebCrypto key
-that cannot be exported, and kept as it is in IndexedDB
-(`level-js-simple-todo/privacy01/agreement-keys`; for the tab only in memory
-mode). No script can read its bytes, but any script on the page can use it, a
-browser extension included. The toast says so and suggests a browser without
-extensions, or a profile of its own.
+is nothing to derive the key from. It then comes from 32 random bytes, kept in
+IndexedDB (`level-js-simple-todo/privacy01/agreement-keys`; for the tab only in
+memory mode) sealed with AES-GCM under a WebCrypto key that cannot be exported.
+X-Wing runs in JavaScript, so this is a step back from the X25519 pair kept
+here before, which was itself a key that cannot be exported: any script on the
+page, a browser extension included, can now read the seed while the key is in
+use, not only use it. A copy of the browser profile opens it, as before. The
+toast says so and suggests a browser without extensions, or a profile of its
+own.
 
-**Copies from before the PRF derivation** went to a pair derived from the
-signing key. That pair is still computed to open them — never published, never
-sealed to — and the owner's own copies move to the new pair the first time she
-opens the list. Copies for other readers stay as they are — the older pair
-keeps opening them — until the owner grants that reader again; a new epoch is
-sealed to the new pair anyway.
+**Older keys still open old copies**, and are never published or sealed to:
+the X25519 pair of the first version (from the PRF output under `…/v1`, or the
+pair this browser kept without PRF), and before that a pair derived from the
+signing key. The owner's own copies for the signing-key pair move to her
+X-Wing key the first time she opens the list.
 
 ```
 your list key K ──AES-GCM──▶ the todos
@@ -117,21 +143,20 @@ Stated plainly, because encryption invites more confidence than it earns:
 - **A script on the page can still use the keys.** The list keys are cached
   in local storage, sealed with AES-GCM under a key of the identity's own
   (#205): with PRF it is derived from the PRF output each session and stored
-  nowhere, like the encryption key pair; without PRF both are kept in IndexedDB
-  as keys that cannot be exported. With PRF, a copy of the browser profile no
-  longer holds a list key it can read. Without PRF it still does: the sealing
-  key is in that profile's IndexedDB, and a browser that loads the copy can use
-  it. And any script running on the page while a list is open, a browser
-  extension included, can use those keys, and a list key in use sits in the
-  page's memory.
+  nowhere, like the encryption key; without PRF it is kept in IndexedDB as a
+  key that cannot be exported, beside the sealed seed of the encryption key.
+  With PRF, a copy of the browser profile no longer holds a list key it can
+  read. Without PRF it still does: the sealing keys are in that profile's
+  IndexedDB, and a browser that loads the copy can use them. And any script
+  running on the page while a list is open, a browser extension included, can
+  use those keys; a list key in use, and the X-Wing key's private half, sit in
+  the page's memory.
 - **Old copies stay where they are.** The store of copies is an append-only
-  log, so a copy sealed to the pair that came from the signing key stays in it.
-  Whoever holds the signing key can open those old copies; only keys of a new
-  epoch are out of its reach.
-- **The hand-over of a list key is not post-quantum yet.** A copy is wrapped
-  with X25519. Whoever keeps a wrapped copy today can open it once a quantum
-  computer breaks X25519. The entries themselves (AES-256-GCM) hold. `escrow01`
-  already hands keys over with X-Wing, and this chapter follows:
+  log, so every copy sealed with X25519 stays in it: those for the pair that
+  came from the signing key, which whoever holds the signing key can open, and
+  all of them for a later quantum computer. Only keys of an epoch handed over by
+  X-Wing alone are out of their reach. The entries themselves (AES-256-GCM)
+  hold either way. Chapter by chapter:
   [docs/post-quantum.md](../../docs/post-quantum.md).
 - **Metadata is not hidden.** Who wrote, how often and when stays visible to
   anyone replicating the list, including a relay. Only the contents are sealed.
