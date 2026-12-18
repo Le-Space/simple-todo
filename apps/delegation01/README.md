@@ -93,14 +93,13 @@ until they are online together. A relay that accepts these entries needs a
 controller whose _address_ carries its type — a change to the controller
 package, and a good follow-up exercise.
 
-### From `privacy01`, switched off
+### From `privacy01`, left behind
 
-This branch is cut from `privacy01`, so it also carries the per-entry
-sealing machinery from that chapter (`src/lib/db-encryption.js`,
-`entry-encryption.js`, `database-keys.js`, with their unit tests). Nothing
-imports it; lists here are as unencrypted as on `acl01`.
+This branch was cut from `privacy01`. It carried that chapter's per-entry
+sealing machinery along unused, and it has since been removed: lists here are
+as unencrypted as on `acl01`. `privacy01` has the sealing.
 
-The same goes for the signing key. `privacy01` later moved its passkey
+The signing key also stayed behind. `privacy01` later moved its passkey
 identity to a key that lives in memory only; that change came after this
 branch was cut, so the identity here is still `acl01`'s — its key sits in
 IndexedDB, unencrypted.
