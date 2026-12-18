@@ -21,6 +21,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { passConsent, waitForConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { cachedPaths, connectedPeers, controlledByWorker } from '@simple-todo/e2e-kit/offline.mjs';
 import { addVirtualAuthenticator } from '@simple-todo/e2e-kit/webauthn.mjs';
 
 const timeout = 90_000;
@@ -35,56 +36,6 @@ async function writeTodo(page, text) {
 	await todoInput(page).fill(text);
 	await todoInput(page).press('Enter');
 	await expect(page.getByText(text, { exact: true })).toBeVisible({ timeout });
-}
-
-/**
- * The worker answers for this page, and has everything it fetches ahead.
- *
- * Controlled, not merely registered: an installed worker that does not control
- * the page answers nothing, and online nobody can tell. It takes control in
- * `activate`, which comes after `install` has stored the last file, so this
- * one wait covers both.
- *
- * @param {import('@playwright/test').Page} page
- */
-async function controlledByWorker(page) {
-	await page.waitForFunction(() => navigator.serviceWorker?.controller != null, undefined, {
-		timeout
-	});
-}
-
-/**
- * The peers this page is connected to. None, if nothing came over a wire.
- *
- * @param {import('@playwright/test').Page} page
- * @returns {Promise<string[]>}
- */
-async function connectedPeers(page) {
-	// The hooks are installed late in the start, after the first list is open.
-	await page.waitForFunction(
-		() => typeof (/** @type {any} */ (window).__simpleTodoE2E?.getConnectedPeerIds) === 'function',
-		undefined,
-		{ timeout }
-	);
-	return page.evaluate(() => /** @type {any} */ (window).__simpleTodoE2E.getConnectedPeerIds());
-}
-
-/**
- * Every path in this origin's cache storage.
- *
- * @param {import('@playwright/test').Page} page
- * @returns {Promise<string[]>}
- */
-function cachedPaths(page) {
-	return page.evaluate(async () => {
-		/** @type {string[]} */
-		const paths = [];
-		for (const key of await caches.keys()) {
-			const cache = await caches.open(key);
-			for (const request of await cache.keys()) paths.push(new URL(request.url).pathname);
-		}
-		return paths;
-	});
 }
 
 test.describe('escrow01 without a network', () => {

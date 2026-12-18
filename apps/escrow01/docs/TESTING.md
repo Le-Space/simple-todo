@@ -77,6 +77,10 @@ precache was measured on a build with `VITE_BUDGET_SERVICE=zama`: the worker fet
 (1.3 MiB compressed) instead of 9.0 MiB, and the film's 12.4 MiB not at all
 ([`chain-only-files.js`](../chain-only-files.js)).
 
+How the worker answers a request is the same in every chapter and is unit-tested where it lives,
+in [`packages/offline`](../../../packages/offline/src/service-worker.spec.js); escrow01's own
+`src/service-worker.js` only says what it does not fetch ahead.
+
 A spec that intercepts requests to this origin (`page.route`) does not see the ones the service
 worker makes. It has to open its context with `serviceWorkers: 'block'`.
 

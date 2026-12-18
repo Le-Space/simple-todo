@@ -17,6 +17,7 @@ not by becoming one app:
 | `@simple-todo/todo` | the todo model, database names, mnemonics, build info |
 | `@simple-todo/e2e-kit` | the E2E plumbing: relay + preview server, consent helpers, agents |
 | `@simple-todo/brand` | icons, manifest, everything under `static/` |
+| `@simple-todo/offline` | the service worker that keeps a chapter's app in the browser |
 | `@simple-todo/aleph-tools` | the deployment and Aleph housekeeping scripts |
 
 ### Rules

@@ -62,7 +62,7 @@ the page alone is the link.
 
 ```
 apps/<chapter>     one runnable app per chapter — only what that chapter teaches
-packages/          what every chapter shares: net, ui, todo, e2e-kit, brand
+packages/          what every chapter shares: net, ui, todo, e2e-kit, brand, offline
 tools/aleph        deploy and test-runner scripts, once instead of nine times
 docs/              the tutorial, the testing notes, the frozen branch inventory
 ```
