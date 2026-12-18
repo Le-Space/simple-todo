@@ -102,6 +102,8 @@ browser.
 - [docs/smoke-test.md](docs/smoke-test.md): the Sepolia run of 2026-09-16, step by step
 - [docs/security.md](docs/security.md): threat model, leaks, trust assumptions, sealed lists, open
   issues
+- [../../docs/post-quantum.md](../../docs/post-quantum.md): what a later quantum computer could open,
+  chapter by chapter, and what we wait for
 - [docs/demo.md](docs/demo.md): the presenter's script
 - [docs/foundations.md](docs/foundations.md): what the chapter inherits from the chapters before it
 - [docs/TESTING.md](docs/TESTING.md): unit, browser and contract tests, and a relay for development

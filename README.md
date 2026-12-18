@@ -30,6 +30,13 @@ what Zama's v0.14 changes about it and what we do next:
 later chapter closes one gap and leaves others open. Chapter by chapter —
 [docs/threat-model.md](docs/threat-model.md).
 
+**Post-quantum: where each chapter stands.** Sealed entries hold; handing a list
+key to somebody else was the weak spot. `escrow01` hands keys over with X-Wing
+(ML-KEM-768 + X25519), `privacy01` follows, and the connections wait for libp2p.
+What holds, what we changed and what we wait for:
+[docs/post-quantum.md](docs/post-quantum.md)
+([Deutsch](docs/post-quantum.de.md)).
+
 **Passkeys on Android without Google Play Services** (GrapheneOS): which
 credential provider gives the passkey its PRF, and what the chapters do without
 it — [docs/grapheneos.md](docs/grapheneos.md).
