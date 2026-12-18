@@ -86,6 +86,7 @@
 		"@multiformats/multiaddr": "^13.0.3",
 		"@orbitdb/core": "catalog:",
 		"@simple-todo/net": "workspace:*",
+		"@simple-todo/offline": "workspace:*",
 		"@simple-todo/todo": "workspace:*",
 		"@simple-todo/ui": "workspace:*",
 		"blockstore-level": "^4.0.1",

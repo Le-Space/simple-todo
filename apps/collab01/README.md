@@ -33,6 +33,13 @@ This branch extends the basic `main` tutorial with a three-word Spanish shared-l
 - ✅ **Peer-to-Peer Communication** - Browsers connect directly via WebRTC (with help of libp2p signaling nodes)
 - ✅ **Real-time Synchronization** - Changes appear instantly across all peers
 
+### Without a network
+
+The chapter can be installed, and once it has been opened in a browser it starts from that browser: a service worker keeps the app ([`src/service-worker.js`](./src/service-worker.js), on `@simple-todo/offline`, which the chapters share).
+
+- **Works:** with **Keep them in this browser**, a reload opens the list behind your three words with its todos, and new todos are written and kept.
+- **Does not work:** anything that needs another peer. Nothing replicates while there is no network, and a list joined by its words for the first time has nobody to get its todos from. With **In memory only** nothing is kept, so the app opens and is empty.
+
 ## 🎯 How to Test
 
 1. **Open Two Browser Windows** - You need at least two browser instances, a mobile device, or ask another distant person to open the app
