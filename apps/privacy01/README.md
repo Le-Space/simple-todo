@@ -160,12 +160,13 @@ Stated plainly, because encryption invites more confidence than it earns:
   [docs/post-quantum.md](../../docs/post-quantum.md).
 - **Metadata is not hidden.** Who wrote, how often and when stays visible to
   anyone replicating the list, including a relay. Only the contents are sealed.
-- **Nothing survives a reload yet.** This chapter runs Helia in memory
-  (`createHeliaLight` with no blockstore), so a list created only in this browser
-  does not come back — which is a property of the chapter, not of the encryption.
-  Your own key copy does come back on any device with your passkey, but the
-  entries have to come from a peer that holds them: a relay does not yet deliver
-  them to a browser that holds nothing (orbitdb/orbitdb#1255).
+- **A browser that kept nothing has to be given the entries.** With the todos
+  kept in this browser, a list created here comes back on a reload with its
+  entries and its keys ([Without a network](#without-a-network)). With them in
+  memory only, or on a device that has never held the list, your own key copy
+  does come back with your passkey, but the entries have to come from a peer
+  that holds them: a relay does not yet deliver them to a browser that holds
+  nothing (orbitdb/orbitdb#1255).
 - **A relay cannot replicate a sealed list properly.** That needs a _second_ key,
   for replication rather than content, and it is the subject of `privacy02`
   (#277 phase 2.5).
@@ -323,6 +324,13 @@ This branch extends the basic `main` tutorial with a three-word Spanish shared-l
 - ✅ **Local Data** - Data is stored in your browser's level storage and replicated via OrbitDB and IPFS
 - ✅ **Peer-to-Peer Communication** - Browsers connect directly via WebRTC (with help of libp2p signaling nodes)
 - ✅ **Real-time Synchronization** - Changes appear instantly across all peers
+
+### Without a network
+
+The chapter can be installed, and once it has been opened in a browser it starts from that browser: a service worker keeps the app ([`src/service-worker.js`](./src/service-worker.js), on `@simple-todo/offline`, which the chapters share).
+
+- **Works:** with the todos kept in this browser, a reload opens the shared list with its todos, and new todos are written and kept. A passkey on this device answers without a network and gives the same DID. A sealed list of your own opens again, is readable and takes a new todo: its entries and its keys are both kept in this browser, and the key those keys are sealed under comes from the passkey again, or without PRF is kept here as well.
+- **Does not work:** anything that needs another peer. Nothing replicates while there is no network. A grant is written, but the list key is handed over only to an encryption key the reader published, and one that has not reached this browser cannot be asked for: the panel says the grant is half done, and that reader can write and not read. A list opened by its address for the first time has nobody to get it or a key for it from. With the todos in memory only nothing is kept, so the app opens and is empty.
 
 ## 🎯 How to Test
 
