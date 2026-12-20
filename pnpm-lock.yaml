@@ -1820,6 +1820,9 @@ importers:
       '@simple-todo/net':
         specifier: workspace:*
         version: link:../../packages/net
+      '@simple-todo/offline':
+        specifier: workspace:*
+        version: link:../../packages/offline
       '@simple-todo/todo':
         specifier: workspace:*
         version: link:../../packages/todo

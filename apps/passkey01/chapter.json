@@ -21,6 +21,7 @@
 			"e2e/shared-list-mnemonic.spec.js",
 			"e2e/passkey-identity.spec.js",
 			"e2e/storage-choice.spec.js",
+			"e2e/offline.spec.js",
 			"e2e/passkey-restore.spec.js",
 			"e2e/footer.spec.js",
 			"e2e/page-qr.spec.js",
