@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 import {
 	openReadyApp as openApp,
 	createPasskey,
-	restorePasskey as restoreSharedPasskey,
+	restorePasskey,
+	expectAppReady,
 	openListTab,
 	pinTechnicalView
 } from './open-app.mjs';
@@ -15,8 +16,9 @@ import {
 // name would let anyone who has seen one of your todos enumerate every list you
 // own, because OrbitDB gates appends, not reads.
 //
-// Reload durability is a separate matter and is marked fixme below — it is not
-// a property this chapter has for any self-created database.
+// This chapter keeps everything in the browser, so the registry and the lists
+// are on the device and both come back after a reload — a list of your own
+// under the name you gave it.
 
 const testUrl = '/';
 const timeout = 90000;
@@ -42,30 +44,94 @@ test.describe('list registry (#114)', () => {
 		await expect(page.getByTestId('active-list-label')).toHaveText(`· ${second}`);
 	});
 
-	// Reload durability is not a property this chapter has yet, for the registry
-	// or for anything else. Helia runs in memory here (createHeliaLight with no
-	// blockstore), so a database created only in this browser has to come back
-	// from the relay — and it does not. Measured: a todo written to a private
-	// list before a reload does not return afterwards even when the list is
-	// reopened by its exact address, so this is not specific to the registry.
-	//
-	// The derivation itself is fine and was measured directly: the registry name
-	// is byte-identical before and after a reload
-	// (list-registry-82d642cc19d743104ebe14f7af01b1e5 both times), so what is
-	// missing is replication, not reproducibility.
-	test.fixme('the registry survives a reload', async ({ page }) => {
+	// Opening a list by its address — through the switcher, or from the `#db=`
+	// in the address bar after a reload — recorded it under its database name,
+	// suffix and all, over the name it had been given.
+	test('reaching a list of your own through the switcher leaves its name alone', async ({
+		page
+	}) => {
 		test.setTimeout(timeout * 4);
 		await addVirtualAuthenticator(page);
 		await openReadyApp(page);
 
-		const name = `persist-${Date.now().toString(36)}`;
+		const first = `mine-${Date.now().toString(36)}`;
+		const second = `other-${Date.now().toString(36)}`;
+		await createList(page, first);
+		const firstAddress = await currentAddress(page);
+		await createList(page, second);
+
+		await switchTo(page, firstAddress);
+		await expectOwnList(page, { name: first, address: firstAddress });
+	});
+
+	// Everything needed is on the device: the registry, the list, and the
+	// address of the open list in the address bar (`#db=`). A start opens that
+	// address while the registry is still being read, and a list the registry
+	// had not been asked about yet was taken for somebody else's — shown as
+	// "Opened list" under its database name.
+	//
+	// Without a passkey, on purpose: this chapter starts anonymously after
+	// every reload, and the anonymous identity owns the lists it makes. It is
+	// the identity that is back when the list from the address bar opens.
+	test('a list of your own is still yours, under its name, after two reloads', async ({ page }) => {
+		test.setTimeout(timeout * 6);
+		await pinTechnicalView(page);
+		await openApp(page, { url: testUrl, timeout });
+
+		const name = `kept-${Date.now().toString(36)}`;
 		await createList(page, name);
-		await page.waitForTimeout(20000);
+		const address = await currentAddress(page);
+		await expectOwnList(page, { name, address });
+
+		for (const visit of ['first', 'second']) {
+			await test.step(`the ${visit} reload`, async () => {
+				await page.reload();
+				await expectAppReady(page, timeout);
+				// The list from the address bar, not the shared one the start opens first.
+				await expect(page.getByTestId('active-database-address')).toHaveText(address, { timeout });
+				await expectOwnList(page, { name, address });
+				// And once more through the switcher, whose button is busy until the
+				// open has been recorded: what the registry holds after it is what
+				// the next start reads.
+				await switchTo(page, address);
+				await expectOwnList(page, { name, address });
+			});
+		}
+	});
+
+	// With a passkey the way back is longer. The start after a reload is
+	// anonymous, and to the anonymous identity the list in the address bar is
+	// somebody else's: it records it as a guest's, under its database name. When
+	// the passkey comes back, the anonymous registry is carried across into the
+	// passkey's — and that entry replaced the name the owner had given.
+	test('a passkey’s own list keeps its name when the passkey comes back after a reload', async ({
+		page
+	}) => {
+		test.setTimeout(timeout * 6);
+		await addVirtualAuthenticator(page);
+		await openReadyApp(page);
+
+		const name = `passkey-${Date.now().toString(36)}`;
+		await createList(page, name);
+		const address = await currentAddress(page);
+		await expectOwnList(page, { name, address });
+		const entry = page.locator(`[data-testid="list-switcher-open"][data-address="${address}"]`);
 
 		await page.reload();
-		await restorePasskey(page);
-		await expect(page.getByTestId('list-switcher')).toBeVisible({ timeout });
-		await expect(page.getByTestId('list-switcher')).toContainText(name);
+		await expectAppReady(page, timeout);
+		await expect(page.getByTestId('active-database-address')).toHaveText(address, { timeout });
+		// Anonymous, the list is one that was opened, and the anonymous registry
+		// says so. Waited for: this entry is what gets carried across.
+		await expect(page.getByTestId('active-list-kind')).toHaveText('Opened list', { timeout });
+		await openListTab(page, 'create');
+		await expect(entry).toHaveText(/· guest\b/, { timeout });
+
+		await restorePasskey(page, { timeout });
+		// The carried entries are staged in storage and cleared once they are in
+		// the passkey's registry.
+		await page.waitForFunction(() => localStorage.getItem('qr01.registryHandoff') === null);
+		await openListTab(page, 'create');
+		await expect(entry).toHaveText(new RegExp(`^\\s*${name}\\s*· owner\\b`), { timeout });
 	});
 
 	test('switching lists changes the active list', async ({ page }) => {
@@ -152,6 +218,41 @@ async function createList(page, name) {
 	await expect(page.getByTestId('new-list-created-name')).toHaveText(name, { timeout });
 }
 
+/**
+ * Open a list through the switcher, and wait until the open is over: the
+ * switcher's buttons are disabled while one is under way, and recording the
+ * list in the registry is its last step.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} address
+ */
+async function switchTo(page, address) {
+	// The switcher is in the tab lists are made in.
+	await openListTab(page, 'create');
+	const entry = page.locator(`[data-testid="list-switcher-open"][data-address="${address}"]`);
+	await entry.click();
+	await expect(entry).toBeEnabled({ timeout });
+	await expect(page.getByTestId('active-database-address')).toHaveText(address, { timeout });
+}
+
+/**
+ * The open list is one of your own, in the header and in the registry: under
+ * the name it was given, not the database's (the name plus a unique suffix).
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {{ name: string, address: string }} list
+ */
+async function expectOwnList(page, { name, address }) {
+	await expect(page.getByTestId('active-list-kind')).toHaveText('Private list', { timeout });
+	await expect(page.getByTestId('active-list-label')).toHaveText(`· ${name}`);
+	// The entry reads "<name> · <role> · open <address>"; the name is followed
+	// by the role, so a name that grew a suffix does not match.
+	await openListTab(page, 'create');
+	await expect(
+		page.locator(`[data-testid="list-switcher-open"][data-address="${address}"]`)
+	).toHaveText(new RegExp(`^\\s*${name}\\s*· owner\\b`), { timeout });
+}
+
 /** @param {import('@playwright/test').Page} page */
 async function currentAddress(page) {
 	const address = (await page.getByTestId('active-database-address').textContent())?.trim();
@@ -175,22 +276,6 @@ async function addVirtualAuthenticator(page) {
 			automaticPresenceSimulation: true
 		}
 	});
-}
-
-/**
- * Restore the passkey identity after a reload.
- *
- * qr01 always starts anonymously — `onMount` cannot prompt for WebAuthn — so a
- * reloaded session comes back as a different identity and the registry, which
- * is keyed to a signature, looks empty. Recovering the passkey brings the lists
- * back, and it waits on the shared helper for the same reason creating one
- * does: the restart is asynchronous and "the app looks ready" is true of the
- * stack that is about to be replaced.
- *
- * @param {import('@playwright/test').Page} page
- */
-async function restorePasskey(page) {
-	await restoreSharedPasskey(page, { timeout });
 }
 
 /** @param {import('@playwright/test').Page} page */

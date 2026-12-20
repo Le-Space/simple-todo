@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { isConsentOpen, passConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { passConsent } from '@simple-todo/e2e-kit/consent.mjs';
 import { openSection } from './sections.mjs';
 
 // Chapter (acl01), issue #114 step 3: the registry.
@@ -10,8 +10,8 @@ import { openSection } from './sections.mjs';
 // name would let anyone who has seen one of your todos enumerate every list you
 // own, because OrbitDB gates appends, not reads.
 //
-// Reload durability is a separate matter and is marked fixme below — it is not
-// a property this chapter has for any self-created database.
+// Kept in this browser, the registry and the lists are on the device, and both
+// come back after a reload — a list of your own under the name you gave it.
 
 const testUrl = '/';
 const timeout = 90000;
@@ -37,31 +37,56 @@ test.describe('list registry (#114)', () => {
 		await expect(page.getByTestId('active-list-label')).toHaveText(`· ${second}`);
 	});
 
-	// Reload durability is not a property this chapter has yet, for the registry
-	// or for anything else. Helia runs in memory here (createHeliaLight with no
-	// blockstore), so a database created only in this browser has to come back
-	// from the relay — and it does not. Measured: a todo written to a private
-	// list before a reload does not return afterwards even when the list is
-	// reopened by its exact address, so this is not specific to the registry.
-	//
-	// The derivation itself is fine and was measured directly: the registry name
-	// is byte-identical before and after a reload
-	// (list-registry-82d642cc19d743104ebe14f7af01b1e5 both times), so what is
-	// missing is replication, not reproducibility.
-	test.fixme('the registry survives a reload', async ({ page }) => {
+	// Opening a list by its address — through the switcher, or from the `#db=`
+	// in the address bar after a reload — recorded it under its database name,
+	// suffix and all, over the name it had been given.
+	test('reaching a list of your own through the switcher leaves its name alone', async ({
+		page
+	}) => {
 		test.setTimeout(timeout * 4);
 		await addVirtualAuthenticator(page);
 		await openReadyApp(page);
 
-		const name = `persist-${Date.now().toString(36)}`;
-		await createList(page, name);
-		await page.waitForTimeout(20000);
+		const first = `mine-${Date.now().toString(36)}`;
+		const second = `other-${Date.now().toString(36)}`;
+		await createList(page, first);
+		const firstAddress = await currentAddress(page);
+		await createList(page, second);
 
-		await page.reload();
-		await dismissConsent(page);
-		await openSection(page, 'listen');
-		await expect(page.getByTestId('list-switcher')).toBeVisible({ timeout });
-		await expect(page.getByTestId('list-switcher')).toContainText(name);
+		await switchTo(page, firstAddress);
+		await expectOwnList(page, { name: first, address: firstAddress });
+	});
+
+	// Kept in this browser, everything needed is on the device: the registry,
+	// the list, and the address of the open list in the address bar (`#db=`). A
+	// start opens that address, and a list recorded under its database name on
+	// one visit came back under that name on the next.
+	test('a list of your own is still yours, under its name, after two reloads', async ({ page }) => {
+		test.setTimeout(timeout * 6);
+		await addVirtualAuthenticator(page);
+		await page.goto(testUrl);
+		await passConsent(page, { persistent: true, identity: 'create', label: 'Keeper' });
+		await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
+
+		const name = `kept-${Date.now().toString(36)}`;
+		await createList(page, name);
+		const address = await currentAddress(page);
+		await expectOwnList(page, { name, address });
+
+		for (const visit of ['first', 'second']) {
+			await test.step(`the ${visit} reload`, async () => {
+				await page.reload();
+				await passConsent(page, { persistent: true, identity: 'existing' });
+				// The list from the address bar, not the shared one the start opens first.
+				await expect(page.getByTestId('active-database-address')).toHaveText(address, { timeout });
+				await expectOwnList(page, { name, address });
+				// And once more through the switcher, whose button is busy until the
+				// open has been recorded: what the registry holds after it is what
+				// the next start reads.
+				await switchTo(page, address);
+				await expectOwnList(page, { name, address });
+			});
+		}
 	});
 
 	test('switching lists changes the active list', async ({ page }) => {
@@ -143,6 +168,40 @@ async function createList(page, name) {
 	await expect(page.getByTestId('new-list-created-name')).toHaveText(name, { timeout });
 }
 
+/**
+ * Open a list through the switcher, and wait until the open is over: the
+ * switcher's buttons are disabled while one is under way, and recording the
+ * list in the registry is its last step.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} address
+ */
+async function switchTo(page, address) {
+	// The switcher is in the lists tab; a start opens the page on the todos.
+	await openSection(page, 'listen');
+	const entry = page.locator(`[data-testid="list-switcher-open"][data-address="${address}"]`);
+	await entry.click();
+	await expect(entry).toBeEnabled({ timeout });
+	await expect(page.getByTestId('active-database-address')).toHaveText(address, { timeout });
+}
+
+/**
+ * The open list is one of your own, in the header and in the registry: under
+ * the name it was given, not the database's (the name plus a unique suffix).
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {{ name: string, address: string }} list
+ */
+async function expectOwnList(page, { name, address }) {
+	await expect(page.getByTestId('active-list-kind')).toHaveText('Private list', { timeout });
+	await expect(page.getByTestId('active-list-label')).toHaveText(`· ${name}`);
+	// The entry reads "<name> · <role> · open <address>"; the name is followed
+	// by the role, so a name that grew a suffix does not match.
+	await expect(
+		page.locator(`[data-testid="list-switcher-open"][data-address="${address}"]`)
+	).toHaveText(new RegExp(`^\\s*${name}\\s*· owner\\b`), { timeout });
+}
+
 /** @param {import('@playwright/test').Page} page */
 async function currentAddress(page) {
 	const address = (await page.getByTestId('active-database-address').textContent())?.trim();
@@ -166,18 +225,6 @@ async function addVirtualAuthenticator(page) {
 			automaticPresenceSimulation: true
 		}
 	});
-}
-
-/**
- * After a reload the consent modal comes back with the identity preselected for
- * recovery; clear it without creating a second passkey.
- * @param {import('@playwright/test').Page} page
- */
-async function dismissConsent(page) {
-	// Asked of the element, not measured: the host is 0x0 once it upgrades.
-	if (!(await isConsentOpen(page))) return;
-	await passConsent(page, { identity: 'existing' });
-	await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
 }
 
 /** @param {import('@playwright/test').Page} page */

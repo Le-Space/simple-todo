@@ -384,7 +384,11 @@ export async function loadTodoDatabase(address) {
 		try {
 			await rememberList(orbitdb, {
 				address: openedAddress,
-				name: loadedTodoDB?.name ?? '',
+				// The name the registry already has is the one a person gave the
+				// list. The database's own name -- that name plus a unique suffix --
+				// is for a list the registry has never seen; it is never empty, so
+				// passed as it was it replaced the given name on every open.
+				name: known?.name || loadedTodoDB?.name || '',
 				role: 'guest'
 			});
 		} catch (error) {

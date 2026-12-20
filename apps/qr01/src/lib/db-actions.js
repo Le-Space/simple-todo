@@ -165,6 +165,28 @@ export async function initializeDatabase(orbitdb, todoDB) {
 }
 
 /**
+ * What the registry knows about a list, once it has been read.
+ *
+ * Awaited rather than read off the store: a `#db=` link in the address bar is
+ * followed the moment the app is up, while the registry is still opening in
+ * the background. A store that has not been filled yet says "never seen it"
+ * about a list you made, and the list was then shown as somebody else's. A
+ * registry that will not open knows nothing, which is what the store would
+ * have said.
+ *
+ * @param {any} orbitdb
+ * @param {string} address
+ */
+async function registryEntryFor(orbitdb, address) {
+	try {
+		await openListRegistry(orbitdb);
+	} catch (error) {
+		console.warn('List registry unavailable:', error);
+	}
+	return get(listRegistryStore).find((entry) => entry.address === address);
+}
+
+/**
  * Open an OrbitDB todo database by address and make it the active todo list.
  *
  * @param {string} address
@@ -196,7 +218,7 @@ export async function loadTodoDatabase(address) {
 		// when you reach it through the switcher, and its friendly name is not the
 		// suffixed database name.
 		const openedAddressForMeta = getDatabaseAddress(loadedTodoDB) || normalizedAddress;
-		const known = get(listRegistryStore).find((entry) => entry.address === openedAddressForMeta);
+		const known = await registryEntryFor(orbitdb, openedAddressForMeta);
 		setActiveTodoDatabase(loadedTodoDB, {
 			kind: known?.role === 'owner' ? 'private' : 'guest',
 			name: known?.name || loadedTodoDB?.name || ''
@@ -208,7 +230,11 @@ export async function loadTodoDatabase(address) {
 		try {
 			await rememberList(orbitdb, {
 				address: openedAddress,
-				name: loadedTodoDB?.name ?? '',
+				// The name the registry already has is the one a person gave the
+				// list. The database's own name -- that name plus a unique suffix --
+				// is for a list the registry has never seen; it is never empty, so
+				// passed as it was it replaced the given name on every open.
+				name: known?.name || loadedTodoDB?.name || '',
 				role: 'guest'
 			});
 		} catch (error) {
