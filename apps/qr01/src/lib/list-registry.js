@@ -84,8 +84,13 @@ export async function deriveRegistryName(orbitdb) {
  * @param {any} orbitdb
  */
 export async function openListRegistry(orbitdb) {
-	if (registryDB) return registryDB;
+	// The open under way first, the open registry second. `registryDB` is set
+	// before the registry has been read into the store -- `refreshRegistry`
+	// reads it from there -- so a caller handed the database in that gap found
+	// a store that was still empty, and a list of your own opened just then was
+	// shown as somebody else's.
 	if (opening) return opening;
+	if (registryDB) return registryDB;
 
 	opening = (async () => {
 		const name = await deriveRegistryName(orbitdb);
@@ -156,12 +161,18 @@ export async function rememberList(orbitdb, { address, name, role }) {
 	// entries would answer about a database that has never seen this address.
 	// `db` is the registry that was just opened, so it cannot be the wrong one.
 	const known = await db.get(address);
+	// A list of your own keeps the name you gave it, as it keeps its role. An
+	// entry carried across from the anonymous registry is a guest's: every
+	// start here is anonymous, the list in the address bar opens before the
+	// passkey is back, and the anonymous identity knows it only by its database
+	// name. Carried over, that name replaced the one the owner had given.
+	const ownName = known?.role === 'owner' && role !== 'owner' ? known.name : '';
 	/** @type {ListEntry} */
 	const value = {
 		address,
 		// Keep the name we already had if the caller has none — a guest opening a
 		// list by address knows no name for it.
-		name: name || known?.name || '',
+		name: ownName || name || known?.name || '',
 		role: known?.role === 'owner' ? 'owner' : role,
 		createdAt: known?.createdAt ?? Date.now()
 	};
