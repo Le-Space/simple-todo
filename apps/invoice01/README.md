@@ -375,6 +375,13 @@ This branch extends the basic `main` tutorial with a three-word Spanish shared-l
 - ✅ **Peer-to-Peer Communication** - Browsers connect directly via WebRTC (with help of libp2p signaling nodes)
 - ✅ **Real-time Synchronization** - Changes appear instantly across all peers
 
+### Without a network
+
+The chapter can be installed, and once it has been opened in a browser it starts from that browser: a service worker keeps the app ([`src/service-worker.js`](./src/service-worker.js), on `@simple-todo/offline`, which the chapters share). "All offline" at the top of this page used to end at a reload, and now holds across one.
+
+- **Works:** with the todos kept in this browser, a reload opens the shared list with its todos, and new todos are written and kept. A passkey on this device answers without a network and gives the same DID. In a list of your own an invoice is written, issued with a number from your own series, drawn as a PDF and cancelled by a Storno; what draws the PDF is fetched ahead with the app. A sealed list of your own opens again and takes a new todo: its entries and the vault its key is reached through are both kept in this browser.
+- **Does not work:** anything that needs another peer. Nothing replicates while there is no network, so an invoice issued now is on this device only, and a list opened by its address for the first time has nobody to get it from. With the todos in memory only nothing is kept, so the app opens and is empty.
+
 ## 🎯 How to Test
 
 1. **Open Two Browser Windows** - You need at least two browser instances, a mobile device, or ask another distant person to open the app
