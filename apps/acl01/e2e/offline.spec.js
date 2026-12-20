@@ -166,12 +166,12 @@ test.describe('acl01 without a network', () => {
 				timeout
 			});
 			// Which lists are one's own is a database too, and it was kept: the
-			// switcher has the list although nobody could be asked.
-			await expect(mine).toBeVisible({ timeout });
+			// switcher has the list although nobody could be asked — as one's
+			// own, under the name it was given, and the header says the same.
+			await expect(mine).toHaveText(new RegExp(`^\\s*${name}\\s*· owner\\b`), { timeout });
+			await expect(page.getByTestId('active-list-kind')).toHaveText('Private list', { timeout });
+			await expect(page.getByTestId('active-list-label')).toHaveText(`· ${name}`);
 		};
-		// What the header calls the list after a reload is not asked here. The
-		// start opens it while the registry is still being read, and whichever
-		// is first decides between the name it was given and the database's own.
 
 		await controlledByWorker(page);
 		await context.setOffline(true);
