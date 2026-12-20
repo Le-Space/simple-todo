@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { passConsent } from '@simple-todo/e2e-kit/consent.mjs';
+import { addVirtualAuthenticator as addPasskeyWithPrf } from '@simple-todo/e2e-kit/webauthn.mjs';
 
 // Chapter (acl01), issue #114 step 3: the registry.
 //
@@ -62,9 +63,16 @@ test.describe('list registry (#114)', () => {
 	// list the registry had not been asked about yet was taken for somebody
 	// else's — shown as "Opened list" under its database name, and written back
 	// to the registry that way.
+	//
+	// With a passkey that has PRF, unlike the rest of this file. This chapter
+	// keeps the signing key in memory and derives it from the passkey's PRF
+	// output at every start; a passkey without PRF signs with a key made for the
+	// session. The registry is named after a signature of that key, so without
+	// PRF every start opens another, empty registry and no list of your own is
+	// known to it -- which is not what this test is about.
 	test('a list of your own is still yours, under its name, after two reloads', async ({ page }) => {
 		test.setTimeout(timeout * 6);
-		await addVirtualAuthenticator(page);
+		await addPasskeyWithPrf(page);
 		await page.goto(testUrl);
 		await passConsent(page, { persistent: true, identity: 'create', label: 'Keeper' });
 		await expect(page.getByPlaceholder('What needs to be done?')).toBeEnabled({ timeout });
