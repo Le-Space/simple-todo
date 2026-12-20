@@ -98,8 +98,13 @@ export async function deriveRegistryName(orbitdb) {
  * @param {any} orbitdb
  */
 export async function openListRegistry(orbitdb) {
-	if (registryDB) return registryDB;
+	// The open under way first, the open registry second. `registryDB` is set
+	// before the registry has been read into the store -- `refreshRegistry`
+	// reads it from there -- so a caller handed the database in that gap asked a
+	// store that was still empty, and `rememberList` then took a list of your
+	// own for one it had never seen: role `guest`, created just now.
 	if (opening) return opening;
+	if (registryDB) return registryDB;
 
 	opening = (async () => {
 		const named = vaultRegistryAddress();
