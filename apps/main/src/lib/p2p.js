@@ -1045,6 +1045,25 @@ export async function pingMultiaddr(address) {
 }
 
 /**
+ * Dial a relay this build carries, to learn whether it is still there.
+ *
+ * Unlike `pingMultiaddr` this does not force a connection of its own: libp2p
+ * returns the connection it already has to that peer, or joins the dial its
+ * bootstrap has under way, so asking costs nothing on a healthy start. No
+ * signal is passed on purpose: aborting a joined dial could abort the
+ * bootstrap's own, and the caller bounds the wait itself.
+ *
+ * @param {string} address
+ * @returns {Promise<unknown>} the connection
+ */
+export async function dialBakedRelay(address) {
+	if (!libp2p) {
+		throw new Error('P2P is not initialized yet.');
+	}
+	return libp2p.dial(multiaddr(address.trim()));
+}
+
+/**
  * @param {string} addr
  * @returns {string | null}
  */
