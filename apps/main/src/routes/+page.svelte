@@ -151,7 +151,7 @@
 	// healthy relays were registered on the Aleph channel the whole time.
 	//
 	// So: baked first, and only when none of them answer, ask the directory.
-	// "None of them answer" is decided by the dials themselves: the directory is
+	// "None of them answer" is read from libp2p's own dials: the directory is
 	// asked as soon as every baked relay has failed, or after the grace period
 	// if a dial hangs. A normal start connects to a baked relay, and then no
 	// directory is asked at all.
@@ -169,7 +169,7 @@
 				]);
 			const baked = await settleBakedRelays({
 				addresses: getRelayBootstrapAddrs(),
-				dial: (address) => p2p.dialBakedRelay(address),
+				state: (peerId) => p2p.bakedRelayState(peerId),
 				graceMs: RELAY_RECOVERY_GRACE_MS
 			});
 			if (baked !== 'connected') {
