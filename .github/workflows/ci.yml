@@ -57,6 +57,8 @@ jobs:
         run: node --test .github/zama-watch.test.mjs
       - name: What the browser-spec summary names
         run: node --test .github/playwright-summary.test.mjs
+      - name: Which chapters the relay watch deploys again
+        run: node --test .github/relay-watch.test.mjs
       - name: Every chapter's tab says which chapter it is
         run: node .github/check-chapter-titles.mjs
 
