@@ -1,0 +1,67 @@
+name: Relay watch
+
+# A chapter dials first the relays Aleph listed when it was built, and a push
+# deploys only the chapters whose own files it changed. When orbitdb-relay is
+# updated its relay is replaced -- a new 2n6.me name, a new peer id -- and every
+# chapter built before that goes on dialling a relay that is gone:
+# simple-todo.le-space.de did so from 2026-12-16 17:47 UTC until its next
+# deploy. Every hour this compares the relays each live chapter carries with
+# the ones Aleph lists now (.github/relay-watch.mjs) and deploys again the
+# chapters that carry one that is gone. It deploys nothing else, and nothing
+# while Aleph lists no relay at all.
+
+permissions:
+  contents: read
+  # To start Deploy. A run started with this token is the one kind GitHub
+  # lets a workflow start (workflow_dispatch); no other secret is involved.
+  actions: write
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Deploy the chapters whose relays are gone (off: only report)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: relay-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      # The version comes from packageManager in the root manifest.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+          cache: pnpm
+      # Only what the discovery needs, not the nine chapters.
+      - run: pnpm install --frozen-lockfile --filter @simple-todo/net
+
+      - name: Which live chapters carry a relay Aleph no longer lists
+        id: watch
+        run: node .github/relay-watch.mjs
+
+      - name: Deploy them again
+        if: steps.watch.outputs.stale != '' && (github.event_name == 'schedule' || inputs.deploy)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STALE: ${{ steps.watch.outputs.stale }}
+        run: |
+          # A deploy under way may be the one that brings the current relays;
+          # the next hour looks again.
+          busy=$(gh run list -R "$GITHUB_REPOSITORY" --workflow deploy.yml --limit 20 \
+            --json status --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$busy" != "0" ]; then
+            echo "A Deploy run is under way; the next watch looks again." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh workflow run deploy.yml -R "$GITHUB_REPOSITORY" --ref main -f apps="$STALE"
+          echo "Started Deploy for: $STALE" | tee -a "$GITHUB_STEP_SUMMARY"

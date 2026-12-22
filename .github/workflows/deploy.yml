@@ -106,6 +106,13 @@ jobs:
           VITE_SEPOLIA_RPC_URL: ${{ vars.VITE_SEPOLIA_RPC_URL }}
         run: pnpm run build
 
+      # The relays this build dials first, beside the site, so the relay watch
+      # (relay-watch.yml) can tell when they are gone and deploy the chapter
+      # again. They are in the bundle anyway; this only spares reading it.
+      - name: Say which relays the build carries
+        working-directory: apps/${{ matrix.app }}
+        run: node ../../.github/relay-watch.mjs --write build/relay-bootstrap.json
+
       - name: Install isolated Aleph deploy tooling
         run: npm install --prefix /tmp/le-space-deployer ${{ steps.chapter.outputs.deployer }} --ignore-scripts
 

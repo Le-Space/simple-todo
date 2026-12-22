@@ -18,6 +18,47 @@
 /** @typedef {{ address: string }} Reachable */
 
 /**
+ * Wait for the baked relays until one of them is connected, until every one
+ * of them has failed, or until `graceMs` has passed, whichever comes first.
+ *
+ * This used to be a fixed wait of 20 s, longer than a replaced relay takes to
+ * fail: a WebSocket to a replaced relay's 2n6.me name fails after about 8 s,
+ * and libp2p tries its dns4 and dns6 address in turn. Measured on 2026-12-21
+ * with a build carrying a replaced relay: the app asked Aleph 20.2 s after
+ * "Start" and was connected through a current relay at 22.4 s. The Aleph
+ * lookup itself took about 1.5 s.
+ *
+ * It only watches what libp2p is doing anyway (`state`, polled), and dials
+ * nothing: dialling the relays itself at a moment of its own changed what a
+ * fresh node received from the shared list, and a start that finds its relay
+ * must go exactly as it did without this.
+ *
+ * @param {object} options
+ * @param {string[]} options.addresses the relay addresses this build carries
+ * @param {(peerId: string) => Promise<'connected' | 'failed' | 'pending'>} options.state
+ * @param {number} options.graceMs the longest wait
+ * @param {number} [options.intervalMs] how often to look
+ * @returns {Promise<'connected' | 'all-failed' | 'timeout'>}
+ */
+export async function settleBakedRelays({ addresses, state, graceMs, intervalMs = 500 }) {
+	const peers = [
+		...new Set(
+			addresses.map((address) => /\/p2p\/([^/]+)$/.exec(address.trim())?.[1]).filter(Boolean)
+		)
+	].map(String);
+	if (peers.length === 0) return 'all-failed';
+
+	const deadline = Date.now() + graceMs;
+	for (;;) {
+		const states = await Promise.all(peers.map((peer) => state(peer)));
+		if (states.includes('connected')) return 'connected';
+		if (states.every((value) => value === 'failed')) return 'all-failed';
+		if (Date.now() >= deadline) return 'timeout';
+		await new Promise((resolve) => setTimeout(resolve, intervalMs));
+	}
+}
+
+/**
  * @param {object} options
  * @param {() => boolean} options.isConnected has a relay connection right now
  * @param {() => Promise<string[]>} options.discover ask Aleph for candidates

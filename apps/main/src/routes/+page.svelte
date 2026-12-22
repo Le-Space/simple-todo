@@ -4,7 +4,11 @@
 	import { get } from 'svelte/store';
 	import { getRelayBootstrapAddrs } from '@simple-todo/net/relay-bootstrap-addrs.js';
 	import { peerIdStore, initializationStore } from '$lib/p2p-stores.js';
-	import { getRelayNetworkEnabled, setRelayNetworkEnabled } from '$lib/network-mode.js';
+	import {
+		getRelayNetworkEnabled,
+		isRelayNetworkMode,
+		setRelayNetworkEnabled
+	} from '$lib/network-mode.js';
 	import {
 		getPersistentStorageEnabled,
 		setPersistentStorageEnabled,
@@ -147,17 +151,30 @@
 	// healthy relays were registered on the Aleph channel the whole time.
 	//
 	// So: baked first, and only when none of them answer, ask the directory.
-	// The grace period is what keeps this off the fast path — a normal start
-	// connects long before it elapses and the check then costs one predicate.
+	// "None of them answer" is read from libp2p's own dials: the directory is
+	// asked as soon as every baked relay has failed, or after the grace period
+	// if a dial hangs. A normal start connects to a baked relay, and then no
+	// directory is asked at all.
 	const RELAY_RECOVERY_GRACE_MS = 20_000;
 	async function recoverRelayIfBakedOnesAreGone() {
-		await new Promise((resolve) => setTimeout(resolve, RELAY_RECOVERY_GRACE_MS));
+		// With the relay network off, this browser reaches only the peers it
+		// invites itself, and nothing else is contacted: no directory, no relay.
+		if (!isRelayNetworkMode()) return;
 		try {
-			const [{ recoverRelayConnection }, { probeRelayAddresses }, p2p] = await Promise.all([
-				import('$lib/relay-fallback.js'),
-				import('@simple-todo/net/relay-probe.js'),
-				import('$lib/p2p.js')
-			]);
+			const [{ recoverRelayConnection, settleBakedRelays }, { probeRelayAddresses }, p2p] =
+				await Promise.all([
+					import('$lib/relay-fallback.js'),
+					import('@simple-todo/net/relay-probe.js'),
+					import('$lib/p2p.js')
+				]);
+			const baked = await settleBakedRelays({
+				addresses: getRelayBootstrapAddrs(),
+				state: (peerId) => p2p.bakedRelayState(peerId),
+				graceMs: RELAY_RECOVERY_GRACE_MS
+			});
+			if (baked !== 'connected') {
+				console.info(`[relay-fallback] Baked relays: ${baked}.`);
+			}
 			await recoverRelayConnection({
 				// "Do we have any relay at all", not "a public one". The e2e suite
 				// runs its relay on 127.0.0.1, and treating that as absent made this

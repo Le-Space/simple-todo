@@ -91,6 +91,8 @@ function setInitializationProgress(activeIndex) {
 }
 
 let libp2p = /** @type {any} */ (null);
+/** When this node was created, in ms: `bakedRelayState` ignores older dial failures. */
+let libp2pCreatedAt = 0;
 let helia = /** @type {any} */ (null);
 let orbitdb = /** @type {any} */ (null);
 
@@ -246,6 +248,7 @@ export async function initializeP2P(options = /** @type {{ todoDbAddress?: strin
 		// Create libp2p configuration and node
 		const config = await createLibp2pConfig();
 		setInitializationProgress(1);
+		libp2pCreatedAt = Date.now();
 		libp2p = await createLibp2p(config);
 		libp2pStore.set(libp2p); // Make available to plugins
 
@@ -1042,6 +1045,46 @@ export async function pingMultiaddr(address) {
 		force: true,
 		signal: AbortSignal.timeout(RELAY_PING_TIMEOUT_MS)
 	});
+}
+
+/**
+ * Where this node stands with one relay the build carries, read from libp2p
+ * without dialling: connected; failed (a dial to one of its addresses failed
+ * since this node was created, and it is not connected); or still pending.
+ *
+ * The first failed address is taken as the answer. A relay on a 2n6.me name
+ * carries a dns4 and a dns6 address, and in a browser both are the same
+ * WebSocket URL: libp2p dials them in turn, and the second fails exactly like
+ * the first, about 8 s later. Where a relay's other address could still
+ * answer, asking Aleph early costs a directory lookup, and the discovered
+ * list holds that relay too while it is current.
+ *
+ * It only looks. An earlier version dialled the relay itself to find out, and
+ * connecting at a moment of its own choosing changed what a fresh in-memory
+ * node received from the shared list (storage-mode-persistence.spec.js).
+ *
+ * @param {string} peerId
+ * @returns {Promise<'connected' | 'failed' | 'pending'>}
+ */
+export async function bakedRelayState(peerId) {
+	if (!libp2p) return 'pending';
+	const node = libp2p;
+	if (
+		node
+			.getConnections()
+			.some((/** @type {any} */ connection) => connection.remotePeer.toString() === peerId)
+	) {
+		return 'connected';
+	}
+	const [peer] = await node.peerStore.all({
+		filters: [(/** @type {any} */ candidate) => candidate.id.toString() === peerId]
+	});
+	// libp2p notes the time of every failed dial on the peer (`last-dial-failure`,
+	// milliseconds as text). One from before this node existed belongs to an
+	// earlier visit, where the peer store is kept.
+	const failure = peer?.metadata.get('last-dial-failure');
+	const failedAt = failure ? Number(new TextDecoder().decode(failure)) : 0;
+	return failedAt >= libp2pCreatedAt ? 'failed' : 'pending';
 }
 
 /**
