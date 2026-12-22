@@ -142,6 +142,15 @@ test.describe('Archive paid by an owner account', () => {
 				timeout: readyTimeout
 			});
 			expect(aleph.stores()).toHaveLength(2);
+			// Every STORE went up beside its file, through the API node: Aleph's
+			// IPFS host stopped taking uploads on 2026-10-26, and a STORE sent on
+			// its own after an upload there could not fetch the file.
+			const storeRoutes = aleph
+				.log()
+				.filter((e) => e.type === 'STORE')
+				.map((e) => e.via);
+			expect(storeRoutes.length).toBeGreaterThan(0);
+			expect(storeRoutes.every((via) => via === 'add_file')).toBe(true);
 
 			// Deleting needs FORGET, which the owner did not grant: the page refuses
 			// before anything is sent, and hands the owner the command instead.
