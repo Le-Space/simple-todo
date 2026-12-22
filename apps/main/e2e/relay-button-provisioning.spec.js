@@ -9,6 +9,7 @@ import {
 	updateRelayEvidenceStep,
 	writeRelayEvidence,
 	installEip1193WalletMock,
+	RelayButtonDriver,
 	SUPPORTED_ALEPH_API_HOSTS
 } from '@le-space/playwright';
 import { TodoBrowserAgent } from './remote/agent.mjs';
@@ -34,6 +35,12 @@ const REGISTRATION_TIMEOUT = 15 * 60_000;
 const RELAY_READINESS_TIMEOUT = 10 * 60_000;
 const RELAY_DIAL_ATTEMPT_TIMEOUT = 20_000;
 const REPLICATION_TIMEOUT = 3 * 60_000;
+// Nodes to try first, as full CRN hashes separated by commas; the first one
+// the Relay Button offers is pinned. Unset: the button's own order, unchanged.
+const PREFERRED_CRN_HASHES = (process.env.RELAY_BUTTON_E2E_CRN_HASH ?? '')
+	.split(/[\s,]+/)
+	.filter(Boolean);
+const PREFERRED_CRN_WAIT = 60_000;
 
 /**
  * Accept the consent modal, the way `TodoBrowserAgent.open` already does for
@@ -111,6 +118,53 @@ async function openNetworkDetails(page) {
  */
 function progress(message) {
 	console.log(`[relay-e2e ${new Date().toISOString()}] ${message}`);
+}
+
+/**
+ * The shared driver, plus one step a person can take too: picking the node in
+ * the Relay Button's own "Select CRN" field before deploying.
+ *
+ * Needed because of how @le-space/ui 0.12.4 picks nodes. It sorts crns.json by
+ * score and tries only the first five. From 2026-12-18 on, three of those five
+ * (AlephVision4, NtS1, Free To Link Sunshine3) were nodes the list's poller
+ * never reached (no version, no system_usage), and they did not answer the
+ * allocation notify either. The other two (NodeCity3, DV5) have 8 CPUs and
+ * refused with "Insufficient capacity" whenever they were full. Every green
+ * run in that window was deployed on DV5, the fifth try. Syncr I and Gravity 1
+ * answer and have room, but they were sixth and eighth, so never tried.
+ *
+ * A pinned node is tried first, and the button's automatic order follows if
+ * it fails. If none of the preferred nodes is offered, the run goes on with
+ * the automatic order and says so.
+ */
+class PreferredCrnDriver extends RelayButtonDriver {
+	async prepare(options) {
+		await super.prepare(options);
+		if (PREFERRED_CRN_HASHES.length === 0) return;
+
+		// The options appear once the refresh after "Connect MetaMask" has
+		// loaded nodes and pricing.
+		const select = this.page.getByLabel('Select CRN', { exact: true });
+		const deadline = Date.now() + PREFERRED_CRN_WAIT;
+		while (Date.now() < deadline) {
+			const offered = await select
+				.locator('option')
+				.evaluateAll((elements) => elements.map((element) => element.value))
+				.catch(() => []);
+			const hash = PREFERRED_CRN_HASHES.find((candidate) => offered.includes(candidate));
+			if (hash) {
+				await select.selectOption(hash);
+				const label = await select.locator(`option[value="${hash}"]`).textContent();
+				progress(`CRN pinned for the first attempt: ${label?.trim() ?? hash}`);
+				return;
+			}
+			await this.page.waitForTimeout(1_000);
+		}
+		progress(
+			`none of the preferred CRNs (${PREFERRED_CRN_HASHES.map((hash) => hash.slice(0, 8)).join(', ')}) ` +
+				'is offered by the Relay Button; keeping its automatic order'
+		);
+	}
 }
 
 /**
@@ -395,6 +449,7 @@ relayTest.describe('Sponsor Relay button', () => {
 				progress('network panel expanded, launcher visible');
 
 				const relay = await relayLifecycle.provision(deploymentPage, {
+					driver: new PreferredCrnDriver(deploymentPage),
 					instanceName,
 					sshPublicKey: SSH_PUBLIC_KEY,
 					startedAt,

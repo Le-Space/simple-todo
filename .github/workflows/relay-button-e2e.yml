@@ -68,6 +68,10 @@ jobs:
     env:
       RELAY_BUTTON_E2E_PRIVATE_KEY: ${{ secrets.RELAY_BUTTON_E2E_PRIVATE_KEY }}
       RELAY_BUTTON_E2E_SSH_PUBLIC_KEY: ${{ vars.RELAY_BUTTON_E2E_SSH_PUBLIC_KEY }}
+      # Optional: CRN hashes to try first, comma separated; the spec pins the
+      # first one the Relay Button offers. A repository variable, so a node can
+      # be swapped without a commit. Unset keeps the button's automatic order.
+      RELAY_BUTTON_E2E_CRN_HASH: ${{ vars.RELAY_BUTTON_E2E_CRN_HASH }}
       E2E_RELAY_MODE: isolated
       E2E_PUBLIC_RELAY_BOOTSTRAP_ADDR: /ip4/127.0.0.1/tcp/9/ws/p2p/12D3KooWN7RWonSmxzptUSFZ4DfXEBcLvVoAQpW8Wr3BhshcQPG6
     steps:
