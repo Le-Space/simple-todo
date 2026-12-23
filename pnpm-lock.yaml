@@ -351,8 +351,8 @@ importers:
         specifier: 0.16.0
         version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
       '@le-space/orbitdb-storage-bridge':
-        specifier: 0.22.1
-        version: 0.22.1(@storacha/client@2.1.4(encoding@0.1.13))(encoding@0.1.13)(lucide-svelte@0.539.0(svelte@5.37.2))(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))(svelte@5.37.2)
+        specifier: 0.29.0
+        version: 0.29.0(@storacha/client@2.1.4(encoding@0.1.13))(encoding@0.1.13)(lucide-svelte@0.539.0(svelte@5.37.2))(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))(svelte@5.37.2)
       '@le-space/ui':
         specifier: 0.12.4
         version: 0.12.4(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.37.2)(typescript@5.9.2)(zod@4.6.5)
@@ -3640,8 +3640,8 @@ packages:
     peerDependencies:
       '@orbitdb/core': ^4.0.2
 
-  '@le-space/orbitdb-storage-bridge@0.22.1':
-    resolution: {integrity: sha512-jZuSXBzrzwu/N/14u29VL8AY8GjYl507C3euR8yNi9+ow55vAXfNtqdDLjaGJ3/DVa3sjF61YXnHcEaIqU9h6g==}
+  '@le-space/orbitdb-storage-bridge@0.29.0':
+    resolution: {integrity: sha512-cT4WdxapHBVPivqGDIk4ECtU20oOJCFTWndA9dL+JD51r9A+BLUM0H1TA/UgUZWnaBAq8MNTQMSj6K6WevShrw==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@storacha/client': ^2.0.0
@@ -10013,7 +10013,7 @@ snapshots:
       iso-webauthn-varsig: '@le-space/iso-webauthn-varsig@0.3.0'
       multiformats: 14.0.8
 
-  '@le-space/orbitdb-storage-bridge@0.22.1(@storacha/client@2.1.4(encoding@0.1.13))(encoding@0.1.13)(lucide-svelte@0.539.0(svelte@5.37.2))(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))(svelte@5.37.2)':
+  '@le-space/orbitdb-storage-bridge@0.29.0(@storacha/client@2.1.4(encoding@0.1.13))(encoding@0.1.13)(lucide-svelte@0.539.0(svelte@5.37.2))(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))(svelte@5.37.2)':
     dependencies:
       '@chainsafe/libp2p-noise': 17.0.0
       '@chainsafe/libp2p-yamux': 8.0.1
@@ -10026,7 +10026,7 @@ snapshots:
       '@libp2p/gossipsub': 16.1.0
       '@libp2p/identify': 4.1.10
       '@libp2p/kad-dht': 16.4.6
-      '@libp2p/logger': 6.2.14
+      '@libp2p/logger': 6.2.16
       '@libp2p/ping': 3.1.14
       '@libp2p/tcp': 11.0.29
       '@orbitdb/core': 4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum)
@@ -10035,9 +10035,10 @@ snapshots:
       cbor-web: 10.0.12
       datastore-level: 13.0.1
       helia: 7.1.16(react-native@0.80.2(@babel/core@7.29.7)(react@19.2.6))
+      ipfs-unixfs-importer: 17.1.1(encoding@0.1.13)
       libp2p: 3.3.6
       lucide-svelte: 0.539.0(svelte@5.37.2)
-      multiformats: 14.0.5
+      multiformats: 14.0.8
       svelte: 5.37.2
     optionalDependencies:
       '@storacha/client': 2.1.4(encoding@0.1.13)
