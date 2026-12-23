@@ -188,8 +188,28 @@ export function rememberPrfOutput(prfOutput) {
 	rememberedPrf = prfOutput instanceof Uint8Array ? prfOutput : null;
 }
 
-/** @param {unknown} error */
-const message = (error) => (error instanceof Error ? error.message : String(error));
+/**
+ * What the browser says when a request reaches no server: Chromium, Safari,
+ * Firefox. It names no store.
+ */
+const UNREACHABLE =
+	/^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/;
+
+/**
+ * An error as the panel shows it. A store out of reach throws fetch's own
+ * TypeError, which storage-bridge 0.22.1 wrapped ("Aleph ingest is
+ * unreachable: …") and 0.29.0 passes on from its upload through the API node;
+ * so it is named here.
+ *
+ * @param {unknown} error
+ */
+const message = (error) => {
+	if (!(error instanceof Error)) return String(error);
+	if (error.name === 'TypeError' && UNREACHABLE.test(error.message)) {
+		return `The store is unreachable: ${error.message}`;
+	}
+	return error.message;
+};
 
 /**
  * Derive the keys: from the PRF output the start kept, or with one touch of
