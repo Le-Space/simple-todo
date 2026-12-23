@@ -1,4 +1,6 @@
 import adapter from '@sveltejs/adapter-static';
+import { fileURLToPath } from 'node:url';
+import { buildName } from '@simple-todo/todo/node/chapter-commit.js';
 
 // Where a page may load from and talk to. A chapter whose archive key signs
 // for an account (archived01) has one more reason than the others to keep
@@ -25,6 +27,9 @@ const config = {
 		adapter: adapter(),
 		// favicons, manifest and robots.txt are the same bytes in every chapter
 		files: { assets: '../../packages/brand/static' },
+		// The chapter's last commit, not the build clock SvelteKit takes by
+		// itself: a commit built again gives the same bytes.
+		version: { name: buildName(fileURLToPath(new URL('.', import.meta.url))) },
 		csp: {
 			mode: 'hash',
 			directives: {

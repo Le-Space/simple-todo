@@ -44,3 +44,37 @@ export function chapterCommit(chapterDir) {
 		return { commit: '', date: '', chapter };
 	}
 }
+
+/**
+ * The name SvelteKit gives a chapter's build: `kit.version.name`, in the
+ * chapter's svelte.config.js.
+ *
+ * Left alone, SvelteKit names a build after the clock. The name is written to
+ * `_app/version.json` and into the page, it is compiled into the client, and a
+ * service worker calls its cache after it (`version` from `$service-worker`).
+ * So two builds of one commit differed in each of those, and in the name of
+ * every hashed file that carries the name or imports one that does: the stamp
+ * above kept the clock out of the bundle, and each rebuild was another IPFS
+ * CID all the same.
+ *
+ * The chapter's last commit names the build instead, the one its footer
+ * shows. An unchanged chapter built again is then the same bytes: the same
+ * CID, a worker the browser has already, and the cache it filled. The
+ * chapter's next commit is a new name, and a new cache with it.
+ *
+ * The name says which commit, not which bytes. Built with other `VITE_*`
+ * values (a deploy bakes in the relay addresses it resolves that day), or from
+ * a tree with uncommitted changes, one commit gives other bytes under one
+ * name. The worker of such a build lists other file names, so the browser
+ * installs it, and it stores its files beside the earlier ones, in the cache
+ * of that name.
+ *
+ * Without git there is no commit, and the clock names the build as before: one
+ * name for every such build would be a cache that no build ever replaces.
+ *
+ * @param {string} chapterDir the chapter's folder, `apps/<chapter>`
+ * @returns {string}
+ */
+export function buildName(chapterDir) {
+	return chapterCommit(chapterDir).commit || Date.now().toString();
+}

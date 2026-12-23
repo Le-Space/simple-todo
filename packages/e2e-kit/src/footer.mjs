@@ -121,6 +121,12 @@ export async function expectNoEnglishThemeToggle(page, expect) {
  * stamp taken from the build clock, or from HEAD instead of the chapter's own
  * last commit, fails.
  *
+ * The build is called after that commit as well. SvelteKit names every build
+ * (`_app/version.json`) and by itself takes the clock, which made a commit
+ * built twice two sets of bytes, and on IPFS two CIDs, whatever the stamp
+ * said. Each chapter's svelte.config.js names it (`buildName`), and a chapter
+ * that loses the line fails here.
+ *
  * @param {import('@playwright/test').Page} page
  * @param {typeof import('@playwright/test').expect} expect
  * @param {{ locale: string, timeZone: string, chapterDir?: string }} reader
@@ -145,6 +151,14 @@ export async function expectBuildStamp(page, expect, { locale, timeZone, chapter
 		`https://github.com/Le-Space/simple-todo/commit/${built.commit}`
 	);
 	await expect(link).toHaveText(built.commit.slice(0, 7));
+
+	// Asked of the server, past any service worker: what this build is called.
+	const named = await page.request.get(new URL('_app/version.json', page.url()).href);
+	expect(named.ok(), '_app/version.json is served').toBe(true);
+	expect(
+		(await named.json()).version,
+		'the build is named after the chapter’s last commit, not the build clock'
+	).toBe(built.commit);
 }
 
 /** Whitespace as a reader sees it: ICU puts narrow no-break spaces before AM/PM. */
