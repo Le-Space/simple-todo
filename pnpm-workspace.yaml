@@ -12,6 +12,7 @@ packages:
 # deploy mode); a change here is otherwise a shared change, which deploys
 # nothing by itself.
 catalog:
+  '@le-space/aleph-bootstrap': 0.13.4
   helia: ^7.1.0
   '@helia/bitswap': ^4.0.20
   '@helia/libp2p': ^1.0.6

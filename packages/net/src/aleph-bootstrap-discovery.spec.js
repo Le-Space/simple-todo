@@ -201,6 +201,28 @@ describe('ownedInstance', () => {
 			throw new TypeError('Failed to fetch');
 		});
 		expect(await ownedInstance(EKB, RELAY_BUTTON, { fetch: down })).toBe(false);
+		expect(down.mock.calls.map(([url]) => new URL(url).host)).toEqual([
+			'api.aleph.im',
+			'api2.aleph.im',
+			'api3.aleph.im'
+		]);
+	});
+
+	it('asks the next Aleph host when one cannot be loaded or answers with an error', async () => {
+		const answer = alephMessages({ [EKB]: instanceMessage(EKB, RELAY_BUTTON) });
+		const fetch = vi.fn(async (url) => {
+			if (url.startsWith('https://api.aleph.im/')) throw new TypeError('Load failed');
+			if (url.startsWith('https://api2.aleph.im/')) return new Response('', { status: 502 });
+			return answer(url);
+		});
+		expect(await ownedInstance(EKB, RELAY_BUTTON, { fetch })).toBe(true);
+		expect(answer).toHaveBeenCalledWith(`https://api3.aleph.im/api/v0/messages/${EKB}`);
+	});
+
+	it('takes "not found" for the answer and asks no further host', async () => {
+		const fetch = alephMessages({});
+		expect(await ownedInstance(EKB, RELAY_BUTTON, { fetch })).toBe(false);
+		expect(fetch).toHaveBeenCalledTimes(1);
 	});
 });
 
@@ -224,6 +246,19 @@ describe('discoverScopedBootstrapMultiaddrs', () => {
 		const out = await discoverScopedBootstrapMultiaddrs({ fetchPosts, fetch, maxAgeMs: Infinity });
 		expect(out).toEqual(wss(EKB_HOST, EKB_PEER));
 		expect(fetchPosts).toHaveBeenCalledWith({ pagination: 100, fetch });
+	});
+
+	it('finds the relay where api.aleph.im cannot be loaded: registry and instance', async () => {
+		const answer = alephMessages({ [EKB]: instanceMessage(EKB, RELAY_BUTTON) });
+		const fetch = vi.fn(async (url) => {
+			if (url.startsWith('https://api.aleph.im/')) throw new TypeError('Load failed');
+			if (url.includes('/api/v0/posts.json')) {
+				return new Response(JSON.stringify({ posts: [ekb()] }), { status: 200 });
+			}
+			return answer(url);
+		});
+		const out = await discoverScopedBootstrapMultiaddrs({ fetch, maxAgeMs: Infinity });
+		expect(out).toEqual(wss(EKB_HOST, EKB_PEER));
 	});
 
 	it('with a registration id asks Aleph for no instance', async () => {

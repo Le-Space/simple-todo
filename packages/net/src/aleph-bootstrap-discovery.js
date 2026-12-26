@@ -1,5 +1,6 @@
 import {
 	fetchAlephBootstrapPosts,
+	fetchAlephJson,
 	filterRelayBootstrapPostsByProfile
 } from '@le-space/aleph-bootstrap';
 import { wordlist } from '@scure/bip39/wordlists/english';
@@ -45,7 +46,6 @@ export const TRUSTED_RELAY_OWNERS = Object.freeze([
 	'0x2bd014B41FEa490320187b5FAdf413dab88f7628'
 ]);
 
-const ALEPH_API_HOST = 'https://api.aleph.im';
 const DEFAULT_MAX_AGE_MS = 13 * 60 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -167,26 +167,29 @@ export function scopeRelayBootstrapPosts(
  * registration can name any instance and any owner; this is the answer only
  * the owner can have produced. Any failure to ask counts as no.
  *
+ * Asked as the registry is: `api.aleph.im`, then Aleph's other hosts when it
+ * fails or stays silent. An iPhone on a mobile network could not load
+ * `api.aleph.im` (2026-12-23). Were only the registry read from another host,
+ * this check would still say no to every relay.
+ *
  * @param {string} instance
  * @param {string} owner
- * @param {{ fetch?: typeof fetch, apiHost?: string, timeoutMs?: number }} [options]
+ * @param {{ fetch?: typeof fetch, apiHosts?: readonly string[], timeoutMs?: number }} [options]
+ *   `timeoutMs`: per host
  */
 export async function ownedInstance(
 	instance,
 	owner,
-	{
-		fetch: fetchImpl = globalThis.fetch?.bind(globalThis),
-		apiHost = ALEPH_API_HOST,
-		timeoutMs = DEFAULT_TIMEOUT_MS
-	} = {}
+	{ fetch: fetchImpl, apiHosts, timeoutMs = DEFAULT_TIMEOUT_MS } = {}
 ) {
 	try {
-		const response = await fetchImpl(new URL(`/api/v0/messages/${instance}`, apiHost).toString(), {
-			headers: { accept: 'application/json' },
-			signal: AbortSignal.timeout(timeoutMs)
+		/** @type {{ ok: boolean, body: any }} */
+		const { ok, body } = await fetchAlephJson(`/api/v0/messages/${instance}`, {
+			fetch: fetchImpl,
+			apiHosts,
+			requestTimeoutMs: timeoutMs
 		});
-		if (!response.ok) return false;
-		const body = await response.json();
+		if (!ok) return false;
 		return (
 			body?.status === 'processed' &&
 			body?.message?.type === 'INSTANCE' &&

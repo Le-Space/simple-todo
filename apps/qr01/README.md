@@ -109,7 +109,7 @@ A tutorial chapter — the fifth. Each one adds a single idea to the one before 
   Blocks and index live in this browser's IndexedDB. With no relay to fetch them back from, they have to be on the device or the list is gone at the next reload.
 - **The handover** — `/simple-todo/qr01/1.0.0`  
   This app's own protocol, carrying versioned JSON envelopes dispatched on a kind field — so the list offer and everything after it share one stream instead of earning a protocol each.
-- **Optional, and off** — `@le-space/aleph-bootstrap@0.9.4`  
+- **Optional, and off** — `@le-space/aleph-bootstrap@0.13.4`  
   A directory lookup that finds a relay when the addresses baked into the build have rotated away. Nothing contacts it unless the box above is ticked.
 
 <!-- chapter-parts:end -->
