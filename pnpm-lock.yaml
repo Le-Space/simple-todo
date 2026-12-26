@@ -12,6 +12,9 @@ catalogs:
     '@helia/libp2p':
       specifier: ^1.0.6
       version: 1.0.6
+    '@le-space/aleph-bootstrap':
+      specifier: 0.13.4
+      version: 0.13.4
     '@libp2p/autonat':
       specifier: ^3.0.24
       version: 3.0.24
@@ -107,8 +110,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@le-space/aleph-bootstrap':
-        specifier: 0.7.0
-        version: 0.7.0(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@le-space/libp2p-webrtc-qr':
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
@@ -342,8 +345,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@le-space/aleph-bootstrap':
-        specifier: 0.7.0
-        version: 0.7.0(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@le-space/libp2p-webrtc-qr':
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
@@ -580,8 +583,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@le-space/aleph-bootstrap':
-        specifier: 0.7.0
-        version: 0.7.0(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@le-space/orbitdb-identity-provider-webauthn-did':
         specifier: 0.16.0
         version: 0.16.0(@orbitdb/core@4.0.4(patch_hash=p72ihdxsjtjexjpwivlw6nylum))
@@ -812,8 +815,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@le-space/aleph-bootstrap':
-        specifier: 0.7.0
-        version: 0.7.0(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@le-space/libp2p-webrtc-qr':
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
@@ -1050,8 +1053,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@le-space/aleph-bootstrap':
-        specifier: 0.9.6
-        version: 0.9.6(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@le-space/libp2p-webrtc-qr':
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
@@ -1294,8 +1297,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@le-space/aleph-bootstrap':
-        specifier: 0.7.0
-        version: 0.7.0(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@le-space/libp2p-webrtc-qr':
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
@@ -1541,8 +1544,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@le-space/aleph-bootstrap':
-        specifier: 0.8.0
-        version: 0.8.0(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@le-space/libp2p-webrtc-qr':
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
@@ -1773,8 +1776,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@le-space/aleph-bootstrap':
-        specifier: 0.7.0
-        version: 0.7.0(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@le-space/libp2p-webrtc-qr':
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
@@ -2008,8 +2011,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@le-space/aleph-bootstrap':
-        specifier: 0.7.0
-        version: 0.7.0(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@le-space/libp2p-webrtc-qr':
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
@@ -2243,8 +2246,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
       '@le-space/aleph-bootstrap':
-        specifier: 0.9.4
-        version: 0.9.4(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@le-space/libp2p-webrtc-qr':
         specifier: 0.14.3
         version: 0.14.3(@multiformats/multiaddr@13.0.3)(libp2p@3.3.6)
@@ -2486,8 +2489,8 @@ importers:
         specifier: ^8.0.1
         version: 8.0.1
       '@le-space/aleph-bootstrap':
-        specifier: 0.7.0
-        version: 0.7.0(typescript@5.9.2)(zod@4.6.5)
+        specifier: 'catalog:'
+        version: 0.13.4(typescript@5.9.2)(zod@4.6.5)
       '@libp2p/autonat':
         specifier: 'catalog:'
         version: 3.0.24
@@ -3551,6 +3554,9 @@ packages:
 
   '@le-space/aleph-bootstrap@0.12.4':
     resolution: {integrity: sha512-IEJIfOWxgwYLf9qvysTdPD80G15O/pPXPGYNFLtpH74K1aeWL8vJBwF5MxOG5zAuCpusesSRipokSvWdZPRTtQ==}
+
+  '@le-space/aleph-bootstrap@0.13.4':
+    resolution: {integrity: sha512-YEOFIn7vDJ9CTsPO8GpUCtW9NZyYfLkJhFNWUdtOIPP9mDFz3PNIq9MKw2sPAOR7YGm6kktQ4zDD33mp4TUXZg==}
 
   '@le-space/aleph-bootstrap@0.7.0':
     resolution: {integrity: sha512-6FhMU7PDXJPdL8X9Fag199kqUTG7CoTaqG94pW8L47ayLvk+GvmBxTJXatOYZ5lCAZPUOpG9FSCWQrkve/bR9w==}
@@ -9628,6 +9634,18 @@ snapshots:
   '@le-space/aleph-bootstrap@0.12.4(typescript@5.9.2)(zod@4.6.5)':
     dependencies:
       '@libp2p/bootstrap': 11.0.47
+      viem: 2.56.8(typescript@5.9.2)(zod@4.6.5)
+    transitivePeerDependencies:
+      - bufferutil
+      - typescript
+      - utf-8-validate
+      - zod
+
+  '@le-space/aleph-bootstrap@0.13.4(typescript@5.9.2)(zod@4.6.5)':
+    dependencies:
+      '@libp2p/bootstrap': 11.0.47
+      '@libp2p/peer-id': 6.0.18
+      '@multiformats/multiaddr': 13.0.3
       viem: 2.56.8(typescript@5.9.2)(zod@4.6.5)
     transitivePeerDependencies:
       - bufferutil

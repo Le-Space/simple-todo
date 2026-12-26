@@ -68,7 +68,7 @@
 		"@helia/libp2p": "catalog:",
 		"@ipld/dag-cbor": "^10.0.1",
 		"@ipld/dag-json": "^11.0.0",
-		"@le-space/aleph-bootstrap": "0.8.0",
+		"@le-space/aleph-bootstrap": "catalog:",
 		"@le-space/libp2p-webrtc-qr": "0.14.3",
 		"@le-space/orbitdb-identity-provider-webauthn-did": "0.16.0",
 		"@le-space/ui": "0.12.4",
