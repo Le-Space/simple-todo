@@ -1,5 +1,77 @@
 [
 	{
+		"app": "privacy01",
+		"domain": "privacy01.le-space.de",
+		"cid": "bafybeigniyailhyldxsfr2hwoftz5bk6st7nsarli4gljtkxukt33ynnum",
+		"commit": "9800567eea4136e7f6478e9e818710e859c2baab",
+		"run": "https://github.com/Le-Space/simple-todo/actions/runs/52093160635",
+		"at": "2026-12-27T10:51:00Z"
+	},
+	{
+		"app": "passkey01",
+		"domain": "passkey01.le-space.de",
+		"cid": "bafybeick344n2pn3uoqgsl33xs5gowg6ayp6nxeoecxv3fta2yf6rlneqm",
+		"commit": "9800567eea4136e7f6478e9e818710e859c2baab",
+		"run": "https://github.com/Le-Space/simple-todo/actions/runs/52093160635",
+		"at": "2026-12-27T10:44:44Z"
+	},
+	{
+		"app": "main",
+		"domain": "simple-todo.le-space.de",
+		"cid": "bafybeifvehfpj6bct7aqm5hukptrrd75wyndynkvffbueoproie6hdo52e",
+		"commit": "9800567eea4136e7f6478e9e818710e859c2baab",
+		"run": "https://github.com/Le-Space/simple-todo/actions/runs/52093160635",
+		"at": "2026-12-27T10:44:16Z"
+	},
+	{
+		"app": "escrow01",
+		"domain": "escrow01.le-space.de",
+		"cid": "bafybeibljop77yxxugfkjyv2x5vg7hib3r2wfzvr4sdfuiqphuodmsn3zi",
+		"commit": "9800567eea4136e7f6478e9e818710e859c2baab",
+		"run": "https://github.com/Le-Space/simple-todo/actions/runs/52093160635",
+		"at": "2026-12-27T10:38:04Z"
+	},
+	{
+		"app": "invoice01",
+		"domain": "invoice01.le-space.de",
+		"cid": "bafybeied6wwakaoisvt4kikpdvwubpbziqgbdj4oczoxwnkjgwucckdl6m",
+		"commit": "9800567eea4136e7f6478e9e818710e859c2baab",
+		"run": "https://github.com/Le-Space/simple-todo/actions/runs/52093160635",
+		"at": "2026-12-27T10:37:44Z"
+	},
+	{
+		"app": "collab01",
+		"domain": "collab01.le-space.de",
+		"cid": "bafybeicxzm7gqmg3hjzrnto2d72ntueoriggkvuvrw2jdx67m5237vq3eu",
+		"commit": "9800567eea4136e7f6478e9e818710e859c2baab",
+		"run": "https://github.com/Le-Space/simple-todo/actions/runs/52093160635",
+		"at": "2026-12-27T10:30:59Z"
+	},
+	{
+		"app": "delegation01",
+		"domain": "delegation01.le-space.de",
+		"cid": "bafybeih4d5sfbvwnojepafnmg4j42dbws4zlwj277jlbklrcb6t6ejbhxa",
+		"commit": "9800567eea4136e7f6478e9e818710e859c2baab",
+		"run": "https://github.com/Le-Space/simple-todo/actions/runs/52093160635",
+		"at": "2026-12-27T10:30:50Z"
+	},
+	{
+		"app": "archived01",
+		"domain": "archived01.le-space.de",
+		"cid": "bafybeig55dgk53hyg5hgjbc6lxhurppr6pofch3e65kp2zel73emplzcy4",
+		"commit": "9800567eea4136e7f6478e9e818710e859c2baab",
+		"run": "https://github.com/Le-Space/simple-todo/actions/runs/52093160635",
+		"at": "2026-12-27T10:24:04Z"
+	},
+	{
+		"app": "acl01",
+		"domain": "acl01.le-space.de",
+		"cid": "bafybeibz3rfxpng3u2alegwa4sx5io2fbyvk5wd34cj4ruc2kstgweakqu",
+		"commit": "9800567eea4136e7f6478e9e818710e859c2baab",
+		"run": "https://github.com/Le-Space/simple-todo/actions/runs/52093160635",
+		"at": "2026-12-27T10:24:03Z"
+	},
+	{
 		"app": "qr01",
 		"domain": "qr01.le-space.de",
 		"cid": "bafybeiehgsfkllaam2kig26ntdbs5w5mrtsgnrnxgkmke6bqg3kimxsdnu",
