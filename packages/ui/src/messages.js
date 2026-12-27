@@ -76,6 +76,14 @@ export const uiMessages = {
 			language: {
 				label: 'Language'
 			},
+			// How anybody checks that this is the published app (VerifyNote.svelte).
+			verify: {
+				title: 'Is this the real app?',
+				link: 'How to check',
+				text: 'Every published version has a fingerprint, the CID, and it is public on GitHub. You can check for yourself whether this site’s domain points at exactly that version – in one minute, with nothing to install.',
+				forged:
+					'Better open the guide on GitHub yourself (Le-Space/simple-todo): a forged app could link anywhere from here.'
+			},
 			consent: {
 				summaryHeading: 'What this means for your data, in short',
 				allNotices: 'All notices',
@@ -178,6 +186,13 @@ export const uiMessages = {
 			},
 			language: {
 				label: 'Sprache'
+			},
+			verify: {
+				title: 'Ist das die echte App?',
+				link: 'So prüfen Sie es',
+				text: 'Jede veröffentlichte Version hat einen Fingerabdruck, die CID, und er steht öffentlich auf GitHub. Sie können selbst prüfen, ob die Domain dieser Seite auf genau diese Version zeigt – in einer Minute, ohne etwas zu installieren.',
+				forged:
+					'Öffnen Sie die Anleitung am besten selbst auf GitHub (Le-Space/simple-todo): Eine gefälschte App könnte hier auch falsch verlinken.'
 			},
 			consent: {
 				summaryHeading: 'Das Wichtigste zu Ihren Daten',

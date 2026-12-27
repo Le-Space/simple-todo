@@ -40,6 +40,7 @@
 		that bundle out of the page.
 	*/
 	import { QrIntroElement } from '@le-space/libp2p-webrtc-qr/elements';
+	import VerifyNote from './VerifyNote.svelte';
 	import { locale, t } from './i18n.js';
 	import { formatBuildDate, formatVersions } from '@simple-todo/todo/build-info.js';
 	import {
@@ -640,6 +641,7 @@
 				<span class="text-heading font-medium">{$t('consent.warningHeading', 'Early days')}</span>
 				<span class="text-text">{warningBody}</span>
 			</div>
+			<div class="mb-4"><VerifyNote full /></div>
 		{/if}
 
 		<!--
@@ -674,6 +676,7 @@
 					</li>
 				{/each}
 			</ul>
+			<div class="mt-3"><VerifyNote /></div>
 		</section>
 
 		<!--
@@ -698,6 +701,7 @@
 				‹ {short('back', 'Back')}
 			</button>
 			<div class="mt-2 flex flex-col gap-3">
+				<VerifyNote full />
 				<slot name="advanced" />
 				{#if networkCheck === 'deferred'}
 					<div class="border-border rounded-lg border p-3" data-testid="consent-network-row">

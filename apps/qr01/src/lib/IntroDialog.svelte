@@ -19,6 +19,7 @@
 	import { onMount } from 'svelte';
 	import { get } from 'svelte/store';
 	import { deferNetworkCheck } from '@simple-todo/ui/qr-intro-network.js';
+	import VerifyNote from '@simple-todo/ui/VerifyNote.svelte';
 	import { _, locale } from '$lib/i18n/index.js';
 	import { simpleView } from './view-mode.js';
 	import { introOpen, closeIntro } from './intro-dialog.js';
@@ -315,6 +316,8 @@
 			<strong class="text-heading">{$_('intro.warning.heading')}</strong>
 			{$_('intro.warning.body')}
 		</p>
+
+		<VerifyNote full />
 
 		<!--
 			The three paragraphs about carrying a code describe the way in that a

@@ -59,6 +59,8 @@ jobs:
         run: node --test .github/playwright-summary.test.mjs
       - name: Which chapters the relay watch deploys again
         run: node --test .github/relay-watch.test.mjs
+      - name: What the deploy writes down about a chapter
+        run: node --test .github/published.test.mjs
       - name: Every chapter's tab says which chapter it is
         run: node .github/check-chapter-titles.mjs
 
