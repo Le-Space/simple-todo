@@ -26,6 +26,11 @@ what Zama's v0.14 changes about it and what we do next:
 [apps/escrow01/docs/keys.md](apps/escrow01/docs/keys.md)
 ([Deutsch](apps/escrow01/docs/keys.de.md)).
 
+**Is this really the published app?** You need not believe us: every published chapter has a
+fingerprint, the CID. GitHub [writes it down](https://github.com/Le-Space/simple-todo/tree/published),
+the domain says which one it serves, and anybody can compare the two, compute it from a download or
+build it from the code: [docs/verify.md](docs/verify.md) ([Deutsch](docs/verify.de.md)).
+
 **What a chapter protects, and what it does not.** `main` is a public notice board; each
 later chapter closes one gap and leaves others open. Chapter by chapter —
 [docs/threat-model.md](docs/threat-model.md).

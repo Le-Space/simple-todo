@@ -104,6 +104,11 @@ test.describe('the first-launch introduction', () => {
 			// label is short, language-specific and part of the contract.
 			await dialog.getByTestId('language-de').click();
 			await expect(dialog.getByTestId('intro-close')).toHaveText("Los geht's");
+			// How anybody checks that this is the published app, in the same language.
+			await expect(dialog.getByTestId('verify-link')).toHaveAttribute(
+				'href',
+				'https://github.com/Le-Space/simple-todo/blob/main/docs/verify.de.md'
+			);
 			await dialog.getByTestId('language-en').click();
 			await expect(dialog.getByTestId('intro-close')).toHaveText('Get started');
 

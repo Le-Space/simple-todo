@@ -111,6 +111,15 @@ test.describe('Consent Screen', () => {
 		await expect(summary.nth(0)).toContainText('not encrypted');
 		await expect(summary.nth(1)).toContainText('Relays introduce your devices');
 		await expect(summary.nth(2)).toContainText('In memory only');
+		// How anybody checks that this is the published app: one line here, the
+		// explanation on the second screen (packages/ui, VerifyNote.svelte).
+		const verify = page.getByTestId('verify-note');
+		await expect(verify).toBeVisible();
+		await expect(verify.getByTestId('verify-link')).toHaveAttribute(
+			'href',
+			'https://github.com/Le-Space/simple-todo/blob/main/docs/verify.md'
+		);
+		await expect(page.getByTestId('verify-note-full')).toBeHidden();
 		await expect(page.getByTestId('consent-settings')).toBeHidden();
 
 		// No tick: the button is ready, and the sentence under it says its press
@@ -125,6 +134,7 @@ test.describe('Consent Screen', () => {
 
 		// The storage choice is a choice on the second screen, on the safe side.
 		await openAdvanced(page);
+		await expect(page.getByTestId('verify-note-full')).toContainText('the CID');
 		await expect(page.getByTestId('storage-mode-memory')).toBeChecked();
 		await expect(page.getByTestId('storage-mode-indexeddb')).not.toBeChecked();
 

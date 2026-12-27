@@ -157,3 +157,74 @@ jobs:
           ALEPH_SITE_CHANNEL: ALEPH-CLOUDSOLUTIONS
           ALEPH_PRIVATE_KEY: ${{ secrets.ALEPH_PRIVATE_KEY }}
         run: node --input-type=module -e "import('/tmp/le-space-deployer/node_modules/@le-space/node/index.js').then((m) => m.runSiteMode())"
+
+      # What this chapter's domain serves from now on, for the job below. Only
+      # after the domain was linked: a record of anything else would be wrong.
+      - name: Note what was published
+        if: steps.publish.outputs.item_hash != '' && steps.publish.outputs.store_processed == 'true'
+        env:
+          APP: ${{ matrix.app }}
+          DOMAIN: ${{ steps.chapter.outputs.domain }}
+          CID: ${{ steps.publish.outputs.ipfs_cid }}
+          COMMIT: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node .github/published.mjs record published/${{ matrix.app }}.json
+          echo "**${DOMAIN}** serves \`${CID}\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Hand the note on
+        if: steps.publish.outputs.item_hash != '' && steps.publish.outputs.store_processed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-${{ matrix.app }}
+          path: published/${{ matrix.app }}.json
+          retention-days: 7
+
+  # The CIDs of this run, on the branch `published`: a page anybody can read
+  # without an account, to compare with what a domain serves (docs/verify.md).
+  # A job of its own, because it is the only one that may write to the
+  # repository, and it has neither the deploy key nor anybody else's code
+  # installed. Also after a red chapter: the others went live.
+  record:
+    needs: [discover, publish]
+    if: ${{ !cancelled() && needs.discover.result == 'success' && needs.discover.outputs.apps != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: published-*
+          path: ${{ runner.temp }}/records
+          merge-multiple: true
+      - name: Write them down
+        env:
+          RECORDS: ${{ runner.temp }}/records
+          BRANCH: ${{ runner.temp }}/published
+        run: |
+          set -eo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # 2: there is no such branch yet. Anything else is a failure to ask,
+          # and must not start the record over.
+          found=0
+          git ls-remote --exit-code --heads origin published > /dev/null || found=$?
+          if [ "$found" -eq 0 ]; then
+            git fetch --quiet --depth 1 origin published
+            git worktree add --quiet --detach "$BRANCH" FETCH_HEAD
+          elif [ "$found" -eq 2 ]; then
+            git worktree add --quiet --detach "$BRANCH"
+            git -C "$BRANCH" checkout --quiet --orphan published
+            git -C "$BRANCH" rm -rfq .
+          else
+            exit "$found"
+          fi
+          node .github/published.mjs merge "$RECORDS" "$BRANCH"
+          cd "$BRANCH"
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Nothing new to write down."
+            exit 0
+          fi
+          git add published.json README.md
+          git commit --quiet -m "What run ${GITHUB_RUN_ID} published"
+          git push --quiet origin HEAD:refs/heads/published
