@@ -39,7 +39,7 @@ export function selectPeerDialAddress(
  *
  * Told by the connection's `limited`, which every chapter's diagnostics report,
  * never by its address: the side that dialled a direct WebRTC connection still
- * lists it under `…/p2p-circuit/webrtc/…` (AGENTS.md, "Two traps"). A pass means
+ * lists it under `…/p2p-circuit/webrtc/…` (AGENTS.md, "Three traps"). A pass means
  * more when it says which of the two carried the todo: escrow01 needs bitswap on
  * the circuit for the signer's identity document (b4fb493), and only a run with
  * nothing but a circuit between the browsers shows that it gets there.

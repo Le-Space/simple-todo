@@ -11,9 +11,11 @@ import { addVirtualAuthenticator } from '@simple-todo/e2e-kit/webauthn.mjs';
  * browser had published it under his DID (chain/account-directory.js). Bob
  * writes that entry once, usually long before Alice looks, so it never reaches
  * her as a live update. OrbitDB hands an existing entry over only in its
- * join-time heads exchange, and two browsers that first meet over the relay's
- * circuit never get one: the protocol is refused on a limited connection and
- * not tried again. Measured with the code before this spec: no entry in 60 s.
+ * join-time heads exchange, and two browsers that first met over the relay's
+ * circuit never got one: up to `@orbitdb/core` 4.0.2 the protocol was refused
+ * on a limited connection and not tried again (since 4.0.3 it may use the
+ * circuit, see AGENTS.md). Measured with the code before this spec: no entry
+ * in 60 s.
  * The relay sometimes held the directory and saved the run, sometimes it got
  * to the topic only after the test had ended.
  *

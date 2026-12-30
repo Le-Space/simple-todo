@@ -897,10 +897,13 @@ Moment irgendwo offen ist oder der Relay zufällig eine Kopie hält.
 - **Wie der Eintrag zu Alice kommt.** Bob schreibt ihn einmal, meist lange bevor Alice nachsieht; als
   Live-Update erreicht er sie also nie. Einen vorhandenen Eintrag gibt OrbitDB nur im Heads-Austausch
   weiter, wenn sich zwei Peers treffen, und zwei Browser treffen sich zuerst über den Circuit des
-  Relays: Dort wird der Austausch auf der begrenzten Verbindung abgelehnt und nicht wiederholt, auch
-  nicht, wenn später eine direkte steht (siehe „A circuit carries data“ in der `AGENTS.md` des
-  Repositorys). Deshalb antwortet der Browser, der veröffentlicht hat, jedem Peer, der seinem
-  Verzeichnis beitritt, und jedem, der beim Start schon dort ist: Er veröffentlicht seinen Eintrag auf
+  Relays. Bis `@orbitdb/core` 4.0.2 wurde der Austausch dort auf der begrenzten Verbindung abgelehnt
+  und nicht wiederholt, auch nicht, wenn später eine direkte stand (gemessen am 2026-11-26). Seit
+  4.0.3 darf der Austausch den Circuit nutzen, und der Patch, den dieses Repository trägt, wiederholt
+  ihn, sobald eine direkte Verbindung aufgeht (siehe „A circuit carries data“ in der `AGENTS.md` des
+  Repositorys); ob der Eintrag auch ohne die folgende Antwort ankäme, ist seither nicht gemessen. Der
+  Browser, der veröffentlicht hat, antwortet jedem Peer, der seinem Verzeichnis beitritt, und jedem,
+  der beim Start schon dort ist: Er veröffentlicht seinen Eintrag auf
   dem Topic des Verzeichnisses über Gossipsub, das den Circuit passiert, sofort und noch einmal nach 3
   Sekunden. OrbitDB prüft den Eintrag dann an Bobs Identitätsdokument und holt es per Bitswap, das die
   App auch über begrenzte Verbindungen laufen lässt (`runOnLimitedConnections`, `@helia/bitswap` ab

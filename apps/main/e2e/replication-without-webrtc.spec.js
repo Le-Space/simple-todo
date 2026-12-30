@@ -15,14 +15,18 @@ import { passConsent } from '@simple-todo/e2e-kit/consent.mjs';
  * hide a real failure. The pieces are not the same here, and that is exactly
  * why it is worth measuring rather than assuming:
  *
- * - OrbitDB's **heads sync** dials `headsSyncAddress` and sets
- *   `runOnLimitedConnection` nowhere, so a circuit should refuse it
+ * - OrbitDB's **heads sync** dials `headsSyncAddress`. Up to `@orbitdb/core`
+ *   4.0.2 it set `runOnLimitedConnection` nowhere and a circuit refused it;
+ *   since 4.0.3 (orbitdb/orbitdb#1269) it sets it on both sides, so the heads
+ *   cross
  * - OrbitDB's **live updates** go over gossipsub, and this app does set
  *   `runOnLimitedConnection: true` there, so they should cross
  * - **blocks fetched by CID** — older entries, identity resolution — go through
  *   bitswap, which refuses a limited connection by default
  *
  * So the expectation is a split: new todos arrive, an existing list does not.
+ * Its heads cross, but the entries behind them and the signer's identity block
+ * are fetched by CID, and this chapter keeps bitswap off circuits (AGENTS.md).
  * The point of the spec is to find out, so it reports rather than asserts the
  * parts nobody has measured.
  *

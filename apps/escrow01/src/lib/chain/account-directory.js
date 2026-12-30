@@ -20,16 +20,19 @@
  *
  * How the entry reaches Alice. Bob writes it once, usually long before Alice
  * looks, so it is never a live update for her. OrbitDB hands an existing entry
- * to a newcomer only in its join-time heads exchange, and that does not reach
- * her when the two browsers first meet over the relay's circuit: the protocol
- * is refused on a limited connection and never tried again, not even once a
- * direct one is up (AGENTS.md). Measured on 2026-11-26: no entry in 60 s,
- * with WebRTC between the two for most of it. The relay may hold the
- * directory, but only when its queue gets to the topic in time, which it did
- * in some runs and not in others. So Bob's browser answers every newcomer
- * itself, over gossipsub, which does cross a circuit (`serve`). OrbitDB then
- * fetches the signer's identity document by bitswap, which crosses the
- * circuit too since p2p.js turns on `runOnLimitedConnections`.
+ * to a newcomer only in its join-time heads exchange, and that did not reach
+ * her when the two browsers first met over the relay's circuit: up to
+ * `@orbitdb/core` 4.0.2 the protocol was refused on a limited connection and
+ * never tried again, not even once a direct one was up. Measured on
+ * 2026-11-26: no entry in 60 s, with WebRTC between the two for most of it.
+ * Since 4.0.3 the exchange may use a circuit, and the patch this repo carries
+ * repeats it when a direct connection opens (AGENTS.md); whether the entry
+ * would arrive without the answer below has not been measured since. The relay
+ * may hold the directory, but only when its queue gets to the topic in time,
+ * which it did in some runs and not in others. So Bob's browser answers every
+ * newcomer itself, over gossipsub, which does cross a circuit (`serve`).
+ * OrbitDB then fetches the signer's identity document by bitswap, which
+ * crosses the circuit too since p2p.js turns on `runOnLimitedConnections`.
  *
  * The same database carries a second entry, the public half of the DID's
  * key for sealed lists (#127). An owner looks it up to wrap a list key for a
