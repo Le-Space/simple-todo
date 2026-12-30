@@ -103,7 +103,7 @@ account directory on 2026-11-26: with bitswap 4.0.6 the entry arrived six
 times and was refused six times (`LoadBlockFailedError`).
 
 What does **not** work is the browser-to-browser case with no direct path and no
-relay holding the data: OrbitDB's join-time heads exchange crosses since 4.0.4,
+relay holding the data: OrbitDB's join-time heads exchange crosses since 4.0.3,
 but the entries it points to and the signer's identity document are fetched by
 CID through bitswap, which is refused (escrow01 aside), so the join gives up
 after 30 s.

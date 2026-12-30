@@ -7,13 +7,14 @@
  * the entry on its own.
  *
  * By default it limits each circuit, as `@libp2p/circuit-relay-v2` does, so a
- * connection through it is *limited* (`connection.limits != null`) and the
- * heads protocol is refused on it. The limits are generous so that a circuit
- * does not close during a test. With `--unlimited` it sends no limit at all
- * (`applyDefaultLimit: false`), and a connection through it is unlimited -
- * `limits == null`, the one thing Sync's patch looks at - though the relay
- * still carries every byte. That gives a spec an unlimited connection between
- * two browsers without WebRTC.
+ * connection through it is *limited* (`connection.limits != null`). Up to
+ * `@orbitdb/core` 4.0.2 the heads protocol was refused on such a connection;
+ * since 4.0.3 (orbitdb/orbitdb#1269) the heads cross it. The limits are
+ * generous so that a circuit does not close during a test. With `--unlimited`
+ * it sends no limit at all (`applyDefaultLimit: false`), and a connection
+ * through it is unlimited - `limits == null`, the one thing Sync's patch looks
+ * at - though the relay still carries every byte. That gives a spec an
+ * unlimited connection between two browsers without WebRTC.
  *
  * Started by a spec, not by the suite. It binds 127.0.0.1 on a port the system
  * picks and prints one `READY {json}` line.

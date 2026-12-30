@@ -3,14 +3,17 @@
  * #127).
  *
  * OrbitDB hands an existing entry to a newcomer only in its join-time heads
- * exchange, and that does not reach a browser that first meets the owner over
- * the relay's circuit: the protocol is refused on a limited connection and not
- * tried again (AGENTS.md). The relay may hold the database, but only when its
- * queue gets to the topic in time. So the owner's browser answers every peer
- * that joins the database's topic itself, with its heads over gossipsub, which
- * crosses a circuit -- as `Sync.add()` publishes a new entry. OrbitDB fetches
- * the rest of the log and the signer's identity by bitswap, which crosses the
- * circuit too (p2p.js).
+ * exchange. When this was built, that did not reach a browser that first met
+ * the owner over the relay's circuit: up to `@orbitdb/core` 4.0.2 the protocol
+ * was refused on a limited connection and not tried again. Since 4.0.3 it may
+ * use the circuit, and the patch this repo carries repeats it when a direct
+ * connection opens (AGENTS.md); whether a newcomer would be served without
+ * this answer has not been measured since. The relay may hold the database,
+ * but only when its queue gets to the topic in time. So the owner's browser
+ * answers every peer that joins the database's topic itself, with its heads
+ * over gossipsub, which crosses a circuit -- as `Sync.add()` publishes a new
+ * entry. OrbitDB fetches the rest of the log and the signer's identity by
+ * bitswap, which crosses the circuit too (p2p.js).
  *
  * Measured for the account directory in #164 and moved here from
  * chain/account-directory.js, so that sealed lists' key stores

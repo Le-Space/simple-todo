@@ -21,8 +21,10 @@ import { openSection } from './sections.mjs';
  *
  * - OrbitDB's **live updates** go over gossipsub, and the app sets
  *   `runOnLimitedConnection: true` there, so a new todo should cross
- * - OrbitDB's **heads sync** and **bitswap** do not set it, so neither crosses
- *   a circuit (AGENTS.md)
+ * - OrbitDB's **heads sync** sets it since `@orbitdb/core` 4.0.3
+ *   (orbitdb/orbitdb#1269), and this chapter turns it on for **bitswap**
+ *   (`runOnLimitedConnections` in `src/lib/p2p.js`), so both may use a circuit
+ *   (AGENTS.md)
  *
  * WebRTC is switched off through the app's own setting rather than by breaking
  * the network, so this is a configuration the app already supports.

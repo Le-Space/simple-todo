@@ -29,10 +29,12 @@ is what keeps the metadata footprint small.
 
 ### Which relay can do what
 
-A circuit relay brokers the connection; the data then flows **directly** between
-devices — measured at 1.6 s, with the relay used only for signalling. So the
-2 min / 128 KB limits in go-peer's `relayv2.DefaultResources()` never bite for
-connecting, and would for replication.
+A circuit relay brokers the connection; once WebRTC is up the data flows
+**directly** between devices — measured at 1.6 s, with the relay used only for
+signalling. Until then, and where WebRTC never comes up, heads and live updates
+travel over the circuit (root `AGENTS.md`). So the 2 min / 128 KB limits in
+go-peer's `relayv2.DefaultResources()` never bite for connecting, and would for
+replication.
 
 The real dividing line is not transport, it is **discovery**:
 

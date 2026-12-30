@@ -856,10 +856,13 @@ open somewhere at that moment, or the relay happens to hold a copy.
   `{ address, chainId, publishedAt }`. Alice waits up to 20 seconds for replication.
 - **How the entry reaches Alice.** Bob writes it once, usually long before Alice looks, so it never
   reaches her as a live update. OrbitDB passes an existing entry on only in the heads exchange when two
-  peers meet, and two browsers meet over the relay's circuit first: the exchange is refused on that
-  limited connection and not tried again, not even once a direct one is up (see "A circuit carries
-  data" in the repository's `AGENTS.md`). So the browser that published answers every peer that joins
-  its directory, and every peer already on it when it starts: it publishes its entry on the
+  peers meet, and two browsers meet over the relay's circuit first. Up to `@orbitdb/core` 4.0.2 the
+  exchange was refused on that limited connection and not tried again, not even once a direct one
+  was up (measured on 2026-11-26). Since 4.0.3 the exchange may use the circuit, and the patch this
+  repository carries repeats it when a direct connection opens (see "A circuit carries data" in the
+  repository's `AGENTS.md`); whether the entry would arrive without the answer described next has
+  not been measured since. The browser that published answers every peer that joins its directory,
+  and every peer already on it when it starts: it publishes its entry on the
   directory's topic over gossipsub, which crosses the circuit, at once and again 3 seconds later.
   OrbitDB then checks the entry against Bob's identity document and fetches that by bitswap, which the
   app runs on limited connections too (`runOnLimitedConnections`, `@helia/bitswap` 4.0.17 and later).

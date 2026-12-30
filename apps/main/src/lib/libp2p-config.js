@@ -219,8 +219,9 @@ export async function createLibp2pConfig(privateKey = null) {
 				emitSelf: false,
 				allowPublishToZeroTopicPeers: true,
 				// Browser peers commonly meet over circuit-relay connections, which
-				// libp2p marks as limited. OrbitDB sync depends on gossipsub running
-				// on those connections so it can exchange topic subscriptions/heads.
+				// libp2p marks as limited. OrbitDB needs gossipsub on those connections
+				// for topic subscriptions and live entries. The heads exchange is a
+				// protocol of its own with its own flag (AGENTS.md).
 				runOnLimitedConnection: true
 			})
 		}

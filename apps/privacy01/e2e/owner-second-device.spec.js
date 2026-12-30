@@ -54,9 +54,11 @@ test('the owner reads her sealed list on a device that kept nothing', async ({ b
 		await openReadyApp(keeper, { identity: 'create', label: 'Keeper' });
 		const before = await identityOf(owner);
 
-		// A direct connection first, as the collaboration specs wait for one: a
-		// heads exchange over the relay's circuit is refused (see AGENTS.md), and
-		// what this test is about starts after the data has arrived.
+		// A direct connection first, as the collaboration specs wait for one: the
+		// heads cross the relay's circuit since `@orbitdb/core` 4.0.3, but the
+		// entries behind them need bitswap, which this chapter keeps off circuits
+		// (see AGENTS.md), and what this test is about starts after the data has
+		// arrived.
 		await expectWebRTCConnection(owner, await peerIdOf(keeper));
 
 		await owner.getByTestId('new-list-name').fill(`own-${runId}`);
@@ -158,7 +160,7 @@ async function peerIdOf(page) {
 /**
  * A browser-to-browser WebRTC connection to that peer: `/webrtc` in the
  * address is the upgraded transport, whatever `/p2p-circuit` the address still
- * remembers of the introduction (AGENTS.md, "Two traps").
+ * remembers of the introduction (AGENTS.md, "Three traps").
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} remotePeerId

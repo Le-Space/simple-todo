@@ -45,10 +45,11 @@ export function hasDirectBrowserConnection(connections) {
  *
  * `subscribers` should hold the peers on the list's pubsub topic, together
  * with OrbitDB's `db.peers`. `db.peers` alone is not enough: OrbitDB drops a
- * peer again when the join-time heads exchange fails, and that exchange is
- * always refused over a circuit. So a browser reached only through the relay
- * would never appear in `db.peers`, while gossipsub, which may use a circuit,
- * still lists it.
+ * peer again when the join-time heads exchange fails. Up to `@orbitdb/core`
+ * 4.0.2 that exchange was always refused over a circuit, so a browser reached
+ * only through the relay never appeared in `db.peers`. Since 4.0.3 it may use
+ * one; whether such a browser now appears there has not been measured.
+ * Gossipsub, which may use a circuit, lists it either way.
  *
  * @param {{ connections?: readonly any[], subscribers?: Iterable<unknown>, selfId?: string | null }} input
  * @returns {{ state: ListPeerState, direct: number, relayed: number, peers: Array<{ peerId: string, path: 'direct' | 'relay' }> }}
