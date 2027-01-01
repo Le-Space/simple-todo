@@ -1,54 +1,100 @@
 # Post-Quanten: wo die Kapitel stehen
 
-Noch bricht kein Quantencomputer die heutige Public-Key-Kryptografie. Schon heute zählt aber, was
-jemand **jetzt aufzeichnen und später öffnen** kann. Diese Seite sagt, wo jedes Kapitel steht, was
-wir geändert haben, was noch offen ist und worauf wir warten ([English](post-quantum.md)).
+Bis Dezember 2026 ging diese Seite von einem aus: Kein Computer bricht die heutige
+Public-Key-Kryptografie, und es zählt nur, was jemand **jetzt aufzeichnet und später öffnet**,
+sobald es einen Quantencomputer gibt. Das reicht nicht mehr. US-Behörden sagen seit Dezember 2026,
+mathematische Funde von KI-Laboren gefährdeten einen Teil der klassischen Public-Key-Kryptografie,
+und sie nennen die Verfahren. Fast jede Signatur und jede Schlüsselvereinbarung in diesem
+Repository gehört dazu.
+
+Diese Seite sagt, wo jedes Kapitel steht, was wir geändert haben, was noch offen ist und worauf
+wir warten ([English](post-quantum.md)).
 
 Nichts hier ist „quantensicher“. Post-Quanten heißt: gebaut auf Problemen, für die kein
-Quantenalgorithmus bekannt ist. Stand: 18. Dezember 2026.
+Quantenalgorithmus bekannt ist. Stand: 1. Januar 2027.
+
+## Was sich im Dezember 2026 geändert hat
+
+- **2. Dezember:** ONCD, NSA und CISA
+  [erklären](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/),
+  KI-Labore hätten Funde gemeldet, die die Sicherheit einiger heute üblicher Kryptografie betreffen.
+  Eine unmittelbare und großflächige Gefahr sehen sie darin nicht, drängen aber auf den Umstieg.
+- **30. Dezember:** ODNI, ONCD, NSA, CISA und NIST
+  [nennen die Verfahren](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/),
+  die beschleunigt ersetzt werden sollen:
+  - sofort: DSA, veraltete Diffie-Hellman-Gruppen und Pairing-basierte Kryptografie;
+  - zügig: Kryptografie auf elliptischen Kurven über Primkörpern, außer P-384 und P-521. Als
+    Beispiele stehen dort ECDH und ECDSA mit P-256 und Ed25519.
+- **NIST** führt Kurven unter 384 Bit seit dem 30. Dezember als abgekündigt und will sie nach dem 31. Dezember 2027 für neue Signaturen und neue Schlüsselvereinbarungen nicht mehr zulassen
+  ([Zeitplan](https://csrc.nist.gov/projects/crypto-transitions/timelines)). Alte Signaturen zu
+  prüfen bleibt erlaubt. Das bindet US-Behörden, nicht uns. Wir nehmen es als das deutlichste
+  öffentliche Signal.
+- **Das BSI** sieht am 3. Dezember
+  [keine unmittelbare und großflächige Gefährdung](https://www.bsi.bund.de/DE/Service-Navi/Presse/Pressemitteilungen/Presse2026/261203_Umstieg_quantensichere_Kryptografie.html),
+  schließt eine Gefährdung in absehbarer Zeit aber nicht aus und rät zum zügigen Umstieg.
+- **Was niemand öffentlich sagt:** was gefunden wurde, was ein Angriff kostet und ob es schon einen
+  gibt. Von einem Quantencomputer ist in keiner der Erklärungen die Rede.
+- **X25519 und secp256k1** nennt die Erklärung nicht beim Namen. Beide sind Kurven über
+  Primkörpern mit weniger als 384 Bit. Wir behandeln sie deshalb als gemeint.
+- **Was bleibt:** NIST hält an ML-KEM und ML-DSA fest. AES-256, SHA-256 und HKDF sind nicht
+  betroffen.
 
 ## Kurz gesagt
 
 - **Versiegelte Einträge halten.** Jedes Kapitel, das Einträge versiegelt, tut das mit AES-256-GCM,
-  unter Schlüsseln aus dem Passkey oder aus Zufallsbytes. Ein Quantencomputer öffnet das nicht.
-- **Die Schwachstelle war die Übergabe eines Schlüssels an jemand anderen.** Ein Listenschlüssel für
-  eine andere Person oder ein anderes Gerät wurde mit X25519 verpackt. Die verpackte Kopie liegt
-  dauerhaft auf den Relays. Wer sie heute aufbewahrt, öffnet sie, sobald es einen solchen Computer
-  gibt.
-- **`escrow01` übergibt Schlüssel mit X-Wing**, seit
-  [#209](https://github.com/Le-Space/simple-todo/pull/209). X-Wing verbindet ML-KEM-768 und X25519.
-  Wer eine Kopie brechen will, muss beide brechen.
-- **`privacy01` übergibt Schlüssel ebenfalls mit X-Wing**, seit
-  [#219](https://github.com/Le-Space/simple-todo/pull/219).
-- **Kopien, die vor der Umstellung übergeben wurden, bleiben, wie sie sind.** Sie bleiben in den
-  Logs, und eine spätere Kopie per X-Wing holt sie nicht zurück.
-- **Die Verbindungen sind noch nicht umgestellt.** Das hängt an libp2p und an der
+  unter Schlüsseln aus dem Passkey oder aus Zufallsbytes. Daran ändern weder ein Quantencomputer
+  noch die Erklärungen vom Dezember etwas.
+- **`escrow01` und `privacy01` übergeben Schlüssel mit X-Wing**, seit
+  [#209](https://github.com/Le-Space/simple-todo/pull/209) und
+  [#219](https://github.com/Le-Space/simple-todo/pull/219). X-Wing verbindet ML-KEM-768 und X25519.
+  Die X25519-Hälfte zählen wir seit Dezember nicht mehr als Schutz. Eine Kopie hält, solange
+  ML-KEM-768 hält.
+- **Kopien, die vor der Umstellung übergeben wurden, sind nur mit X25519 verpackt** und liegen
+  dauerhaft auf den Relays. Bisher hieß es hier: Wer sie aufbewahrt, öffnet sie, sobald es einen
+  Quantencomputer gibt. Heute müssen wir sagen: möglicherweise früher.
+- **Die Verbindungen sind nicht umgestellt.** libp2p vereinbart Schlüssel mit X25519, der Relay
+  bei WebRTC mit P-256. Beides gehört zu den genannten Kurven. Das hängt an libp2p und an der
   WebRTC-Bibliothek des Relays ([unten](#worauf-wir-warten)).
-- **Signaturen können warten.** Eine Signatur lässt sich nicht aufzeichnen und später brechen.
-  Fälschen kann man sie erst, wenn es den Computer gibt.
+- **Signaturen können nicht mehr warten.** Bis Dezember stand hier, eine Signatur lasse sich erst
+  fälschen, wenn es den Quantencomputer gibt. Jede Signatur in diesem Repository nutzt P-256,
+  Ed25519 oder secp256k1, also Kurven der genannten Art. Selbst umstellen können wir davon wenig
+  ([unten](#was-eine-gefälschte-signatur-hier-bedeuten-würde)).
 
 ## Drei Arten Kryptografie, drei Antworten
 
-| Art                    | Hier                                                                       | Jetzt aufzeichnen, später öffnen?                             |
-| ---------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Schlüsselvereinbarung  | X25519: Übergabe von Listenschlüsseln, Noise auf libp2p-Verbindungen       | **Ja.** Das ist der Teil, der zuerst umgestellt wird.         |
-| Signaturen             | P-256 (Passkey), secp256k1 und Ed25519 (Einträge, Peer-IDs, Chain)         | Nein. Fälschen geht erst, wenn es den Computer gibt.          |
-| Symmetrisch und Hashes | AES-256-GCM, HKDF-SHA-256, SHA-256 (Einträge, abgeleitete Schlüssel, CIDs) | Nein. 256-Bit-Schlüssel haben gegen Grover reichlich Abstand. |
+| Art                    | Hier                                                                                              | Jetzt aufzeichnen, später öffnen? | Seit Dezember 2026                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
+| Schlüsselvereinbarung  | X25519 (Noise auf libp2p-Verbindungen, alte Kopien von Listenschlüsseln), P-256 (DTLS des Relays) | **Ja.**                           | Beide Kurven gehören zu den genannten. Das ist der Teil, der zuerst umgestellt wird.   |
+| Signaturen             | P-256 (Passkey), secp256k1 und Ed25519 (Einträge, Peer-IDs, Chain)                                | Nein.                             | Alle drei gehören zu den genannten. Fälschen setzt keinen Quantencomputer mehr voraus. |
+| Symmetrisch und Hashes | AES-256-GCM, HKDF-SHA-256, SHA-256 (Einträge, abgeleitete Schlüssel, CIDs)                        | Nein.                             | Nicht betroffen.                                                                       |
+
+## Was eine gefälschte Signatur hier bedeuten würde
+
+Noch ist kein Angriff öffentlich bekannt. Wer aus einem öffentlichen Schlüssel den privaten
+errechnen könnte, könnte hier:
+
+- **Einträge im Namen einer anderen Person schreiben.** Eine Signatur sagt, wer einen Eintrag
+  geschrieben hat und wer in eine Liste schreiben darf. Das gilt in jedem Kapitel.
+- **Sich als ein anderer Peer oder Relay ausgeben.** Die Peer-ID ist ein Ed25519-Schlüssel.
+- **Über ein Konto auf Ethereum verfügen**, in `escrow01`.
+
+Eine versiegelte Liste **lesen** könnte er damit nicht. Dazu braucht es den Listenschlüssel.
 
 ## Kapitel für Kapitel
 
-| Kapitel                                      | Was versiegelt ist                                                                                        | Wie ein Schlüssel zu jemand anderem kommt                       | Stand                                                                     |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `main`, `collab01`                           | Nichts. Die Listen sind öffentlich.                                                                       | Es gibt keinen Schlüssel.                                       | Es geht nur um die Verbindung.                                            |
-| `qr01`, `passkey01`, `acl01`, `delegation01` | Nichts. Wer die Adresse einer Liste hat, liest sie.                                                       | Es gibt keinen Schlüssel.                                       | Nur Verbindung und Signaturen.                                            |
-| `invoice01`                                  | Versiegelte Listen, AES-256-GCM, unter einem Tresor, in dem jeder Passkey ein Fach hat, das nur er öffnet | Nur symmetrisch, keine Schlüsselvereinbarung.                   | Hält.                                                                     |
-| `archived01`                                 | Versiegelte Listen und jedes archivierte Inkrement, AES-256-GCM, unter Schlüsseln aus dem Passkey         | Keine Übergabe: Derselbe Passkey leitet denselben Schlüssel ab. | Hält.                                                                     |
-| `privacy01`                                  | Private Listen, AES-256-GCM, ein Schlüssel je Epoche                                                      | HPKE mit **X-Wing** (ML-KEM-768 + X25519)                       | **Erledigt** in [#219](https://github.com/Le-Space/simple-todo/pull/219). |
-| `escrow01`                                   | Versiegelte Listen, AES-256-GCM, ein Schlüssel je Liste, Todo und Epoche                                  | HPKE mit **X-Wing** (ML-KEM-768 + X25519)                       | **Erledigt** in [#209](https://github.com/Le-Space/simple-todo/pull/209). |
+| Kapitel                                      | Was versiegelt ist                                                                                        | Wie ein Schlüssel zu jemand anderem kommt                       | Stand                                                                                                               |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `main`, `collab01`                           | Nichts. Die Listen sind öffentlich.                                                                       | Es gibt keinen Schlüssel.                                       | Verbindung und Signaturen sind offen.                                                                               |
+| `qr01`, `passkey01`, `acl01`, `delegation01` | Nichts. Wer die Adresse einer Liste hat, liest sie.                                                       | Es gibt keinen Schlüssel.                                       | Verbindung und Signaturen sind offen. Wer schreiben darf, hängt allein an Signaturen.                               |
+| `invoice01`                                  | Versiegelte Listen, AES-256-GCM, unter einem Tresor, in dem jeder Passkey ein Fach hat, das nur er öffnet | Nur symmetrisch, keine Schlüsselvereinbarung.                   | Das Versiegelte hält. Signaturen sind offen.                                                                        |
+| `archived01`                                 | Versiegelte Listen und jedes archivierte Inkrement, AES-256-GCM, unter Schlüsseln aus dem Passkey         | Keine Übergabe: Derselbe Passkey leitet denselben Schlüssel ab. | Das Versiegelte hält. Signaturen sind offen.                                                                        |
+| `privacy01`                                  | Private Listen, AES-256-GCM, ein Schlüssel je Epoche                                                      | HPKE mit **X-Wing** (ML-KEM-768 + X25519)                       | Übergabe **erledigt** in [#219](https://github.com/Le-Space/simple-todo/pull/219). Signaturen sind offen.           |
+| `escrow01`                                   | Versiegelte Listen, AES-256-GCM, ein Schlüssel je Liste, Todo und Epoche                                  | HPKE mit **X-Wing** (ML-KEM-768 + X25519)                       | Übergabe **erledigt** in [#209](https://github.com/Le-Space/simple-todo/pull/209). Signaturen und Chain sind offen. |
 
 `escrow01` sperrt außerdem Budgets mit Zamas FHE. Diese Chiffrate sind gitterbasiert, und ein
 entschlüsselter Betrag kommt unter einem ML-KEM-512-Schlüssel zum Browser. Die Chain-Seite (Konten,
-Signaturen, Sepolia) ist so klassisch wie Ethereum.
+Signaturen, Sepolia) ist so klassisch wie Ethereum: Konten signieren mit secp256k1, und die
+Validatoren mit BLS, einem Pairing-basierten Verfahren.
 
 ## Was wir gebaut haben
 
@@ -86,35 +132,45 @@ mit zwei Unterschieden:
   Entwurfs und hat keine unabhängige Prüfung hinter sich.
 - X-Wing läuft in JavaScript. Die private Hälfte liegt im Speicher des Tabs, solange eine Kopie
   geöffnet wird.
-- Erweist sich ML-KEM-768 als schwach, hält X25519 weiter gegen heutige Computer. Deshalb ist es
-  ein Hybrid.
+- Ein Hybrid hält, solange eine seiner Hälften hält. Bis Dezember stand hier, X25519 fange es
+  auf, falls ML-KEM-768 sich als schwach erweist. Darauf verlassen wir uns nicht mehr: Es kommt
+  jetzt auf ML-KEM-768 an.
 
 ## Noch offen in diesem Repository
 
 - **Kopien aus der Zeit vor der Umstellung**, in `escrow01` und `privacy01`: Sie bleiben
   mit X25519 verpackt, auf jedem Relay und jedem Peer, der sie hält. Eine neue Epoche schützt, was
-  danach geschrieben wird. Für ein Geheimnis, das einen Quantencomputer überdauern muss, ist eine
-  Liste, deren Schlüssel vor der Umstellung übergeben wurde, der falsche Ort.
+  danach geschrieben wird. Was vor der Umstellung in einer solchen Liste stand, kann lesbar
+  werden, und seit Dezember wissen wir nicht mehr, wann.
+- **Signaturen der Einträge.** Der Schlüssel, der Einträge signiert, ist ein Software-Schlüssel,
+  abgeleitet aus dem Passkey (secp256k1, in `privacy01` Ed25519). Ihn auf ML-DSA umzustellen,
+  verlangt keine neuen Authenticatoren, aber Änderungen in OrbitDB, im Provider und in jedem Relay.
+  Ganz hilft es erst, wenn auch die Bindung dieses Schlüssels an die DID nicht mehr an der
+  P-256-Signatur des Passkeys hängt. Nicht begonnen.
 
 ## Worauf wir warten
 
-Nichts davon können wir selbst beheben. Die Stände bei den anderen Projekten sind vom 18. Dezember 2026, das DTLS des Relays vom 9. Dezember.
+Nichts davon können wir selbst beheben. Die Stände bei den anderen Projekten sind vom
+
+1. Januar 2027, das DTLS des Relays vom 9. Dezember 2026.
 
 | Was                                          | Heute                                                                                                                                                   | Wartet auf                                                                                                                                                                                                                                         |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | libp2p-Verbindungen (WebSocket, Circuit)     | Noise mit X25519                                                                                                                                        | Einen hybriden Noise-Handshake: [libp2p/specs#727](https://github.com/libp2p/specs/pull/727), [js-libp2p#3683](https://github.com/libp2p/js-libp2p/issues/3683), [js-libp2p#3761](https://github.com/libp2p/js-libp2p/pull/3761). Alle drei offen. |
 | WebRTC zwischen zwei Browsern                | DTLS, das machen die Browser. Chrome (ab 149) und Firefox bieten in DTLS 1.3 eine hybride Gruppe an, Safari nicht                                       | Nichts von uns. Quelle: [webrtcHacks](https://webrtchacks.com/post-quantum-cryptography-webrtc/), 8. Dezember 2026. Von uns nicht gemessen.                                                                                                        |
-| WebRTC zwischen Browser und Relay            | DTLS 1.2 mit P-256 auf der Seite des Relays                                                                                                             | [libdatachannel#1693](https://github.com/paullouisageneau/libdatachannel/pull/1693) (offen), danach ein Release von node-datachannel und vom Relay.                                                                                                |
+| WebRTC zwischen Browser und Relay            | DTLS 1.2 mit P-256 auf der Seite des Relays                                                                                                             | [libdatachannel#1693](https://github.com/paullouisageneau/libdatachannel/pull/1693) (offen; Version 0.25.1 vom 30. Dezember enthält ihn nicht), danach ein Release von node-datachannel und vom Relay.                                             |
 | TLS unter einer `wss`-Verbindung zum Relay   | Nicht geprüft                                                                                                                                           | Darin läuft Noise, also entscheidet die Zeile zu den libp2p-Verbindungen.                                                                                                                                                                          |
 | Peer-IDs                                     | Ed25519                                                                                                                                                 | ML-DSA-Identitäten: [libp2p/specs#710](https://github.com/libp2p/specs/pull/710), [js-libp2p#3769](https://github.com/libp2p/js-libp2p/pull/3769). Offen.                                                                                          |
-| Die Signatur des Passkeys                    | P-256                                                                                                                                                   | Authenticatoren und Browser, die einen Post-Quanten-Algorithmus anbieten.                                                                                                                                                                          |
-| Signaturen der Einträge und die DID          | Ein Software-Schlüssel (`main`, `collab01`) oder einer aus dem Passkey: secp256k1, in `privacy01` Ed25519. Die DID ist der P-256-Schlüssel des Passkeys | Die Zeile darüber, danach eine Änderung im Provider. Nicht begonnen.                                                                                                                                                                               |
-| Konten und der Treuhand-Vertrag auf Ethereum | secp256k1 und P-256                                                                                                                                     | Ethereum.                                                                                                                                                                                                                                          |
+| Die Signatur des Passkeys                    | P-256                                                                                                                                                   | Authenticatoren und Browser, die ML-DSA anbieten. Wer das heute tut, haben wir nicht geprüft.                                                                                                                                                      |
+| Signaturen der Einträge und die DID          | Ein Software-Schlüssel (`main`, `collab01`) oder einer aus dem Passkey: secp256k1, in `privacy01` Ed25519. Die DID ist der P-256-Schlüssel des Passkeys | Für die DID: die Zeile darüber. Für die Einträge: OrbitDB und eine Änderung im Provider. Nicht begonnen.                                                                                                                                           |
+| Konten und der Treuhand-Vertrag auf Ethereum | secp256k1 und P-256; die Validatoren signieren mit BLS                                                                                                  | Ethereum.                                                                                                                                                                                                                                          |
 
 ## Was Sie tun können
 
 - **Öffnen Sie Ihre Listen nach dem Update einmal**: in `escrow01` als Eigentümerin oder
   Eigentümer, in `privacy01` als einer ihrer Admins. Das startet die neue Epoche.
-- **Legen Sie kein langlebiges Geheimnis in eine Liste, deren Schlüssel vor der Umstellung
-  übergeben wurde**, und nie in eine Liste, die nicht versiegelt ist.
+- **Legen Sie kein Geheimnis in eine Liste, deren Schlüssel vor der Umstellung übergeben wurde**,
+  und nie in eine Liste, die nicht versiegelt ist.
+- **Verlassen Sie sich bei Wichtigem nicht allein darauf, wer laut Signatur etwas geschrieben
+  hat.** Diese Kapitel sind ein Tutorial, kein geprüftes Produkt.
 - **Lesen Sie, was jedes Kapitel überhaupt schützt**: [threat-model.md](threat-model.md).
