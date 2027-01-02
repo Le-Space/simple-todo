@@ -1,6 +1,6 @@
 {
   "profile": "orbitdb-relay",
-  "version": "orbitdb-relay-v0.10.11",
+  "version": "orbitdb-relay-v0.12.8",
   "rootfsInstallStrategy": "prebaked",
   "requiresBootstrapNetwork": false,
   "bootstrapSummary": "Dependencies are preinstalled in the image.",
@@ -16,12 +16,6 @@
       "tcp": true,
       "udp": false,
       "purpose": "Temporary setup endpoint"
-    },
-    {
-      "port": 9090,
-      "tcp": true,
-      "udp": false,
-      "purpose": "Metrics and health API"
     },
     {
       "port": 9091,
@@ -55,10 +49,10 @@
     }
   ],
   "rootfsSizeMiB": 20480,
-  "createdAt": "2026-11-02T12:44:20.773Z",
+  "createdAt": "2026-12-30T18:30:06.367Z",
   "notes": "The OrbitDB relay image prebakes Node.js, production dependencies, and Caddy into the qcow2, delays first relay start until Aleph host port mappings are known, exposes a temporary setup endpoint on port 80, and uses Caddy on port 443 to front both HTTPS helper routes and secure libp2p WSS transport for the configured proxy hostname.",
   "supportsBootstrapConfigAggregate": true,
-  "rootfsSourceSizeBytes": 653505024,
-  "rootfsCid": "QmZudCc7qNED38nYQhVgL12SCPTarBqgLJYNofkasqcPZf",
-  "rootfsItemHash": "53467fa69f16c33d33d22b2d0da574e0064ee56fd64f8b051cf6fd32eca7e814"
+  "rootfsSourceSizeBytes": 686379520,
+  "rootfsCid": "QmYKZYUpZDqF9YUzAC8CmFXGogk8rm2TZJ2V14ZFNRqHMx",
+  "rootfsItemHash": "e84ec6f8f1b91111654dab50929e76156b9597481435b13f68b425bcab525ea0"
 }
