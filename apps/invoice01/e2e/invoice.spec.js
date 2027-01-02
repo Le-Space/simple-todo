@@ -164,11 +164,14 @@ test.describe('Settings', () => {
 		await fillIssuer(page);
 
 		// What migrating from another program looks like: the pattern that
-		// program used, and the number its last invoice had.
+		// program used, and the number its last invoice had. The number is of
+		// this year: a series that restarts each year begins at 001 in a new one,
+		// so a start written for 2026 stopped counting on 1 January 2027.
+		const carriedOver = `${new Date().getFullYear()}-004`;
 		await page.getByTestId('invoice-settings-open').click();
 		await page.getByTestId('invoice-series').fill('{YYYY}-{NNN}');
 		await page.getByTestId('invoice-series-reset').selectOption('yearly');
-		await page.getByTestId('series-start').fill('2026-004');
+		await page.getByTestId('series-start').fill(carriedOver);
 
 		// A pattern without this identity's digits means every device shares one
 		// series, and the app says so rather than letting somebody find out.
@@ -178,7 +181,7 @@ test.describe('Settings', () => {
 		await expect(page.getByTestId('invoice-message')).toBeVisible({ timeout });
 
 		await page.getByTestId('invoice-new').click();
-		await expect(page.getByTestId('invoice-next-number')).toContainText('2026-004', { timeout });
+		await expect(page.getByTestId('invoice-next-number')).toContainText(carriedOver, { timeout });
 	});
 
 	test('a pattern that would hand out the same number twice is refused', async ({ page }) => {
